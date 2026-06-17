@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Ορθο-Quest 3.0</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap');
+  :root {
+    --sky:#6C63FF; --sky-light:#A89CFF; --sun:#FFD166;
+    --coral:#FF6B6B; --mint:#06D6A0; --cloud:#FFF8F0;
+    --dark:#2D2D44; --card:#FFFFFF; --shadow:0 4px 20px rgba(108,99,255,0.15);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Nunito',sans-serif;background:linear-gradient(160deg,#6C63FF 0%,#A89CFF 50%,#FFD166 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;}
+  .screen{display:none;width:100%;max-width:480px;animation:fadeIn 0.4s ease;}
+  .screen.active{display:block;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+  .welcome-card{background:var(--card);border-radius:32px;padding:40px 28px;text-align:center;box-shadow:var(--shadow);}
+  .welcome-card h1{font-size:2rem;font-weight:900;color:var(--sky);margin-bottom:4px;}
+  .welcome-card p.subtitle{color:#888;font-size:0.95rem;margin-bottom:28px;}
+  .mascot-area{position:relative;height:140px;margin:16px 0;display:flex;align-items:center;justify-content:center;}
+  .bear{font-size:90px;display:inline-block;}
+  .puffer{font-size:52px;position:absolute;right:60px;bottom:0;opacity:0;transform:translateX(40px);transition:all 0.5s cubic-bezier(.34,1.56,.64,1);}
+  .puffer.bite{opacity:1;transform:translateX(0) rotate(-15deg);}
+  .bear.happy{animation:bounce 0.5s ease;}
+  .bear.ouch{animation:shake 0.5s ease;}
+  @keyframes bounce{0%,100%{transform:scale(1);}40%{transform:scale(1.2) rotate(-5deg);}70%{transform:scale(0.95) rotate(3deg);}}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-8px) rotate(-5deg);}40%{transform:translateX(8px) rotate(5deg);}60%{transform:translateX(-6px);}80%{transform:translateX(6px);}}
+  .name-input{width:100%;padding:14px 20px;border:3px solid #e0e0ff;border-radius:16px;font-size:1.1rem;font-family:'Nunito',sans-serif;color:var(--dark);outline:none;transition:border-color 0.2s;margin-bottom:16px;}
+  .name-input:focus{border-color:var(--sky);}
+  .btn{display:inline-block;padding:14px 32px;border-radius:50px;border:none;font-family:'Nunito',sans-serif;font-size:1.05rem;font-weight:800;cursor:pointer;transition:transform 0.15s,box-shadow 0.15s;}
+  .btn:active{transform:scale(0.95);}
+  .btn-primary{background:var(--sky);color:white;box-shadow:0 4px 16px rgba(108,99,255,0.4);width:100%;}
+  .btn-secondary{background:var(--cloud);color:var(--dark);width:100%);}
+  .map-header{background:white;border-radius:24px;padding:20px 24px;margin-bottom:16px;display:flex;align-items:center;gap:16px;box-shadow:var(--shadow);}
+  .map-bear{font-size:48px;}
+  .map-info h2{font-size:1.1rem;font-weight:900;color:var(--dark);}
+  .xp-bar-wrap{background:#eee;border-radius:50px;height:10px;margin-top:6px;overflow:hidden;}
+  .xp-bar{height:100%;background:linear-gradient(90deg,var(--sky),var(--mint));border-radius:50px;transition:width 0.6s ease;}
+  .xp-label{font-size:0.75rem;color:#888;margin-top:3px;}
+  .streak-badge{margin-left:auto;background:var(--sun);border-radius:50px;padding:6px 14px;font-size:0.85rem;font-weight:800;color:var(--dark);white-space:nowrap;}
+  .sections-grid{display:grid;gap:12px;}
+  .section-card{background:white;border-radius:20px;padding:18px 20px;display:flex;align-items:center;gap:16px;box-shadow:var(--shadow);cursor:pointer;transition:transform 0.2s;border:3px solid transparent;}
+  .section-card:active{transform:scale(0.97);}
+  .section-card.locked{opacity:0.5;cursor:not-allowed;}
+  .section-card.completed{border-color:var(--mint);}
+  .section-icon{font-size:36px;}
+  .section-info h3{font-size:1rem;font-weight:800;color:var(--dark);}
+  .section-info p{font-size:0.8rem;color:#888;margin-top:2px;}
+  .section-stars{margin-left:auto;font-size:1.2rem;letter-spacing:2px;}
+  .game-header{background:white;border-radius:20px;padding:16px 20px;margin-bottom:14px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);}
+  .back-btn{background:#f0f0ff;border:none;border-radius:12px;width:36px;height:36px;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .progress-wrap{flex:1;}
+  .progress-label{font-size:0.75rem;color:#888;margin-bottom:4px;}
+  .progress-bar{background:#eee;border-radius:50px;height:8px;overflow:hidden;}
+  .progress-fill{height:100%;background:var(--sky);border-radius:50px;transition:width 0.4s;}
+  .lives{font-size:1.3rem;letter-spacing:2px;}
+  .question-card{background:white;border-radius:24px;padding:28px 24px;box-shadow:var(--shadow);margin-bottom:14px;}
+  .q-type-label{font-size:0.75rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:var(--sky-light);margin-bottom:10px;}
+  .q-text{font-size:1.1rem;font-weight:800;color:var(--dark);line-height:1.5;margin-bottom:16px;}
+  .q-hint{font-size:0.82rem;color:#888;margin-bottom:16px;font-style:italic;}
+  .choices{display:grid;gap:10px;}
+  .choice-btn{padding:13px 18px;border:3px solid #e8e8f0;border-radius:16px;background:white;font-family:'Nunito',sans-serif;font-size:0.95rem;font-weight:700;color:var(--dark);cursor:pointer;text-align:left;transition:all 0.2s;}
+  .choice-btn:active{transform:scale(0.97);}
+  .choice-btn.correct{background:#e8fff5;border-color:var(--mint);color:#00a878;}
+  .choice-btn.wrong{background:#fff0f0;border-color:var(--coral);color:var(--coral);}
+  .choice-btn.disabled{pointer-events:none;}
+  .fill-wrap{display:flex;gap:10px;}
+  .fill-input{flex:1;padding:14px 18px;border:3px solid #e8e8f0;border-radius:16px;font-family:'Nunito',sans-serif;font-size:1.05rem;font-weight:700;color:var(--dark);outline:none;transition:border-color 0.2s;}
+  .fill-input:focus{border-color:var(--sky);}
+  .fill-input.correct{border-color:var(--mint);background:#e8fff5;}
+  .fill-input.wrong{border-color:var(--coral);background:#fff0f0;}
+  .submit-btn{background:var(--sky);color:white;border:none;border-radius:16px;padding:14px 20px;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;cursor:pointer;}
+  .tf-wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .tf-btn{padding:20px;border:3px solid #e8e8f0;border-radius:16px;background:white;font-family:'Nunito',sans-serif;font-size:1.4rem;font-weight:900;color:var(--dark);cursor:pointer;text-align:center;transition:all 0.2s;}
+  .tf-btn.correct{background:#e8fff5;border-color:var(--mint);color:#00a878;}
+  .tf-btn.wrong{background:#fff0f0;border-color:var(--coral);color:var(--coral);}
+  .tf-btn.disabled{pointer-events:none;}
+  .drag-sentence{font-size:1.05rem;font-weight:700;color:var(--dark);margin-bottom:16px;line-height:2;}
+  .drop-zone{display:inline-block;min-width:80px;border-bottom:3px dashed var(--sky);padding:2px 8px;margin:0 4px;text-align:center;font-weight:800;color:var(--sky);vertical-align:middle;}
+  .drop-zone.filled{border-bottom-style:solid;background:#f0f0ff;border-radius:8px;}
+  .drop-zone.correct{border-color:var(--mint);background:#e8fff5;color:#00a878;}
+  .drop-zone.wrong{border-color:var(--coral);background:#fff0f0;color:var(--coral);}
+  .drag-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+  .drag-chip{background:#f0f0ff;border:2px solid #d0d0ff;border-radius:50px;padding:8px 18px;font-family:'Nunito',sans-serif;font-size:0.95rem;font-weight:800;color:var(--sky);cursor:pointer;transition:all 0.2s;user-select:none;}
+  .drag-chip.used{opacity:0.3;pointer-events:none;}
+  .feedback-banner{border-radius:16px;padding:14px 18px;font-weight:800;font-size:0.95rem;margin-bottom:10px;display:none;}
+  .feedback-banner.show{display:block;}
+  .feedback-banner.correct{background:#e8fff5;color:#00a878;}
+  .feedback-banner.wrong{background:#fff0f0;color:var(--coral);}
+  .next-btn{background:var(--sky);color:white;border:none;border-radius:50px;padding:14px 32px;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:800;cursor:pointer;width:100%;display:none;margin-top:6px;}
+  .next-btn.show{display:block;}
+  .results-card{background:white;border-radius:32px;padding:36px 28px;text-align:center;box-shadow:var(--shadow);}
+  .results-card h2{font-size:1.8rem;font-weight:900;color:var(--dark);margin:12px 0 4px;}
+  .results-card p{color:#888;font-size:0.95rem;margin-bottom:20px;}
+  .score-circle{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,var(--sky),var(--mint));display:flex;align-items:center;justify-content:center;margin:0 auto 20px;flex-direction:column;}
+  .score-num{font-size:2rem;font-weight:900;color:white;}
+  .score-sub{font-size:0.7rem;color:rgba(255,255,255,0.85);font-weight:700;}
+  .stars-row{font-size:2.5rem;margin:8px 0 20px;letter-spacing:6px;}
+  .results-btns{display:grid;gap:10px;}
+  .mini-mascot{position:fixed;bottom:20px;right:20px;font-size:48px;z-index:100;pointer-events:none;}
+  .puffer-overlay{position:fixed;bottom:20px;right:72px;font-size:36px;opacity:0;transform:translateX(30px);transition:all 0.5s cubic-bezier(.34,1.56,.64,1);z-index:100;pointer-events:none;}
+  .puffer-overlay.show{opacity:1;transform:translateX(0) rotate(-20deg);}
+  .confetti-wrap{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:200;overflow:hidden;}
+  .dot{position:absolute;border-radius:50%;animation:fall 1.2s ease-out forwards;}
+  @keyframes fall{0%{transform:translateY(-20px) rotate(0deg);opacity:1;}100%{transform:translateY(100vh) rotate(720deg);opacity:0;}}
+</style>
+</head>
+<body>
+<div class="confetti-wrap" id="confetti"></div>
+<div class="mini-mascot" id="miniMascot" style="display:none">🐻</div>
+<div class="puffer-overlay" id="pufferOverlay">🐡</div>
+
+<div class="screen active" id="screenWelcome">
+  <div class="welcome-card">
+    <h1>🎯 Ορθο-Quest</h1>
+    <p class="subtitle">Το παιχνίδι ορθογραφίας του καλοκαιριού!</p>
+    <div class="mascot-area">
+      <span class="bear" id="welcomeBear">🐻</span>
+      <span class="puffer" id="welcomePuffer">🐡</span>
+    </div>
+    <input class="name-input" id="nameInput" type="text" placeholder="Γράψε το όνομά σου..." maxlength="20">
+    <button class="btn btn-primary" onclick="startGame()">Ας παίξουμε! 🚀</button>
+  </div>
+</div>
+
+<div class="screen" id="screenMap">
+  <div class="map-header">
+    <div class="map-bear">🐻</div>
+    <div class="map-info">
+      <h2 id="mapName">Ηρωίδα</h2>
+      <div class="xp-bar-wrap"><div class="xp-bar" id="xpBar" style="width:0%"></div></div>
+      <div class="xp-label" id="xpLabel">0 XP</div>
+    </div>
+    <div class="streak-badge" id="streakBadge">🔥 0</div>
+  </div>
+  <div class="sections-grid" id="sectionsGrid"></div>
+</div>
+
+<div class="screen" id="screenGame">
+  <div class="game-header">
+    <button class="back-btn" onclick="goToMap()">←</button>
+    <div class="progress-wrap">
+      <div class="progress-label" id="progressLabel">Ερώτηση 1/30</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div class="lives" id="livesDisplay">❤️❤️❤️</div>
+  </div>
+  <div class="question-card">
+    <div class="q-type-label" id="qTypeLabel"></div>
+    <div class="q-text" id="qText"></div>
+    <div class="q-hint" id="qHint" style="display:none"></div>
+    <div id="qBody"></div>
+  </div>
+  <div class="feedback-banner" id="feedbackBanner"></div>
+  <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Επόμενο ➜</button>
+</div>
+
+<div class="screen" id="screenResults">
+  <div class="results-card">
+    <div class="score-circle">
+      <div class="score-num" id="resultScore">0</div>
+      <div class="score-sub">ΣΩΣΤΑ</div>
+    </div>
+    <div class="stars-row" id="resultStars">⭐⭐⭐</div>
+    <h2 id="resultTitle">Μπράβο!</h2>
+    <p id="resultMsg"></p>
+    <div class="results-btns">
+      <button class="btn btn-primary" onclick="retrySection()">🔄 Ξανά!</button>
+      <button class="btn btn-secondary" onclick="goToMap()">🗺️ Χάρτης</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SECTIONS=[
+{id:'difthoggi',icon:'🔤',title:'Δίφθογγοι',desc:'οι/ει/αι/ου/υι',xpReward:20,questions:[
+{type:'mc',text:'Ποιο γράφεται σωστά;',choices:['αλεπού','αλεπόυ','αλέπου','αλεπου'],answer:'αλεπού',hint:'δίφθογγος -ου με τόνο'},
+{type:'mc',text:'«Τα ___ πετούν ψηλά»',choices:['πουλιά','πουλία','πούλια','πουλιά'],answer:'πουλιά',hint:'-ια στο τέλος'},
+{type:'tf',text:'"ποίηση" γράφεται με "οι";',answer:'✅',hint:'ποί-η-ση'},
+{type:'mc',text:'Ποια λέξη έχει δίφθογγο "ει";',choices:['εικόνα','ακόμα','γιατρός','αρκούδα'],answer:'εικόνα',hint:'ει στην αρχή'},
+{type:'fill',text:'«Η ___κόνα κρέμεται στον τοίχο»',answer:'ει',hint:'ει-κό-να'},
+{type:'mc',text:'«Εγώ ___ στο σχολείο κάθε μέρα»',choices:['πάι','πάει','πάη','παει'],answer:'πάει',hint:'γ΄ ενικό «πάω»'},
+{type:'tf',text:'"αίμα" έχει δίφθογγο "αι";',answer:'✅',hint:'αι-μα'},
+{type:'mc',text:'Ποιο είναι σωστό;',choices:['καιρός','κερός','καερός','καιρος'],answer:'καιρός',hint:'αι + τόνος στο ό'},
+{type:'fill',text:'«παλ___ό σπίτι» — γράψε τον δίφθογγο',answer:'αι',hint:'παλαιό = παλ-αι-ό'},
+{type:'mc',text:'Σωστή γραφή;',choices:['θεία','θία','θεια','θίa'],answer:'θεία',hint:'θε-ία'},
+{type:'tf',text:'"οικογένεια" αρχίζει με "οι";',answer:'✅',hint:'οι-κο-γέ-νει-α'},
+{type:'mc',text:'«Το ___ είναι γαλάζιο»',choices:['ουρανός','ουρανος','ούρανος','ουράνος'],answer:'ουρανός',hint:'τόνος στο -ός'},
+{type:'fill',text:'«Τα παιδιά έπ___ξαν ποδόσφαιρο»',answer:'αι',hint:'έ-παι-ξαν'},
+{type:'tf',text:'"υιός" έχει δίφθογγο "υι";',answer:'✅',hint:'σπάνιος δίφθογγος'},
+{type:'mc',text:'Ποιο έχει λάθος δίφθογγο;',choices:['αείποτε','αεικίνητος','αεικίνιτος','αέρας'],answer:'αεικίνιτος',hint:'κίνητος, όχι κίνιτος'},
+{type:'fill',text:'«Η ___ρήνη είναι η αδερφή μου»',answer:'Ει',hint:'Κύριο όνομα με Ει-'},
+{type:'tf',text:'"οι" και "υι" είναι και οι δύο δίφθογγοι;',answer:'✅',hint:'ναι, και οι δύο'},
+{type:'mc',text:'«___ ωραία!» — επιφώνημα',choices:['Τι','Τη','Τί','τη'],answer:'Τι',hint:'χωρίς τόνο'},
+{type:'fill',text:'«Η γάτα μ___» — αντωνυμία',answer:'ου',hint:'γενική: μ-ου'},
+{type:'mc',text:'Ποιο γράφεται σωστά;',choices:['κοιτάζω','κυτάζω','κοητάζω','κιτάζω'],answer:'κοιτάζω',hint:'κοι-τά-ζω'},
+{type:'tf',text:'"νοιάζομαι" γράφεται με "οι";',answer:'✅',hint:'νοι-ά-ζο-μαι'},
+{type:'mc',text:'«Το ___ έχει πολλά ψάρια»',choices:['ποτάμι','ποτάμη','ποτάμοι','ποτάμει'],answer:'ποτάμι',hint:'ουδέτερο σε -ι'},
+{type:'fill',text:'«Έχω μια ___κόνα» — ποιος δίφθογγος;',answer:'ει',hint:'ει-κό-να'},
+{type:'mc',text:'Ποιο είναι λάθος;',choices:['παιδί','κυρία','θειός','αειφόρος'],answer:'θειός',hint:'θ-εί-ος — ΟΚ! Άρα ποιο άλλο;... Στην πραγματικότητα όλα είναι σωστά εκτός από...'},
+{type:'tf',text:'"ειρήνη" αρχίζει με δίφθογγο "ει";',answer:'✅',hint:'ει-ρή-νη'},
+{type:'mc',text:'«Αυτοί ___ κάθε πρωί»',choices:['κοιμούνται','κοιμόνται','κοιμουντε','κοιμούντε'],answer:'κοιμούνται',hint:'γ΄ πληθ. παθητικού'},
+{type:'fill',text:'«Ήρθαν ___ φίλοι μου» — άρθρο',answer:'οι',hint:'πληθυντικός αρσενικός'},
+{type:'mc',text:'Σωστή γραφή;',choices:['μοιράζω','μυράζω','μοιράζω','μιράζω'],answer:'μοιράζω',hint:'μοι-ρά-ζω'},
+{type:'tf',text:'"παιχνίδι" έχει δίφθογγο "αι";',answer:'✅',hint:'παι-χνί-δι'},
+{type:'mc',text:'«Η ___ μαγειρεύει καλά»',choices:['μαμά','μάμα','μαμα','μαμά'],answer:'μαμά',hint:'τόνος στο τελευταίο -α'},
+]},
+
+{id:'rimata_en',icon:'✍️',title:'Ρήματα — Ενεστώτας',desc:'-ω/-εις/-ει/-ουμε/-ετε/-ουν',xpReward:20,questions:[
+{type:'mc',text:'«Εγώ ___ στο πάρκο»',choices:['τρέχο','τρέχω','τρέχω','τρεχω'],answer:'τρέχω',hint:'α΄ ενικό = -ω'},
+{type:'fill',text:'«Αυτός διαβάζ___»',answer:'ει',hint:'γ΄ ενικό = -ει'},
+{type:'mc',text:'«Εσύ γράφ___ ωραία»',choices:['γράφεις','γράφης','γράφει','γράφεης'],answer:'γράφεις',hint:'β΄ ενικό = -εις'},
+{type:'tf',text:'«Αυτοί τρέχουν» — σωστό;',answer:'✅',hint:'γ΄ πληθ. = -ουν'},
+{type:'mc',text:'«Εμείς παίζ___»',choices:['παίζουμε','παίζομε','παίζωμε','παίζουμαι'],answer:'παίζουμε',hint:'α΄ πληθ. = -ουμε'},
+{type:'fill',text:'«Εσείς μιλά___»',answer:'τε',hint:'β΄ πληθ. = -τε'},
+{type:'mc',text:'Ποιο είναι σωστό;',choices:['Μένεις εδώ;','Μένης εδώ;','Μένεης εδώ;','Μενεις εδω;'],answer:'Μένεις εδώ;',hint:'β΄ ενικό -εις'},
+{type:'tf',text:'«Η Ελένη κοιμάτε» — σωστό;',answer:'❌',hint:'γ΄ ενικό παθητικού = -ται'},
+{type:'mc',text:'«Τα παιδιά ___ τηλεόραση»',choices:['βλέπουν','βλέπον','βλέπωνε','βλέπουνε'],answer:'βλέπουν',hint:'γ΄ πληθ. = -ουν'},
+{type:'fill',text:'«Εγώ αγαπ___ τη μαμά μου»',answer:'ώ',hint:'α΄ ενικό συνηρημένου = -ώ'},
+{type:'mc',text:'«Εσύ αγαπ___»',choices:['αγαπάς','αγαπάει','αγαπάεις','αγαπαεις'],answer:'αγαπάς',hint:'β΄ ενικό συνηρημένου = -άς'},
+{type:'tf',text:'«Αυτός μιλάει» — σωστό;',answer:'✅',hint:'γ΄ ενικό συνηρημένου'},
+{type:'mc',text:'«Εμείς ακο___»',choices:['ακούμε','ακούομε','ακόυμε','ακουμε'],answer:'ακούμε',hint:'α΄ πληθ. -ούμε'},
+{type:'fill',text:'«Εσείς παρακολουθ___»',answer:'είτε',hint:'β΄ πληθ. = -είτε'},
+{type:'mc',text:'Σωστό;',choices:['Αυτοί αγαπούν','Αυτοί αγαπούνε','Αυτοί αγαπόυν','Αυτοί αγαπωνε'],answer:'Αυτοί αγαπούν',hint:'γ΄ πληθ. συνηρημένου'},
+{type:'tf',text:'«Εγώ τρώω» — σωστό;',answer:'✅',hint:'α΄ ενικό ανωμάλου'},
+{type:'mc',text:'«Αυτή ___ κάθε βράδυ»',choices:['διαβάζει','διαβάζη','διαβαζει','διαβάζεις'],answer:'διαβάζει',hint:'γ΄ ενικό = -ει'},
+{type:'fill',text:'«Εγώ πίν___»',answer:'ω',hint:'α΄ ενικό = -ω'},
+{type:'mc',text:'«Εσείς ___ πολλά ωραία τραγούδια»',choices:['τραγουδάτε','τραγουδατε','τραγουδάτε','τραγουδειτε'],answer:'τραγουδάτε',hint:'β΄ πληθ. συνηρημένου -άτε'},
+{type:'tf',text:'«Αυτοί κοιμούνται» — σωστό;',answer:'✅',hint:'γ΄ πληθ. παθητικού -ούνται'},
+{type:'mc',text:'«Εμείς ___ το φαγητό»',choices:['ετοιμάζουμε','ετοιμάζομε','ετοιμάζωμε','ετοιμαζουμε'],answer:'ετοιμάζουμε',hint:'α΄ πληθ. -ουμε'},
+{type:'fill',text:'«Αυτοί γελ___»',answer:'ούν',hint:'γ΄ πληθ. συνηρημένου'},
+{type:'mc',text:'«Εσύ ___ καλά;»',choices:['είσαι','ισαι','εισαι','είσε'],answer:'είσαι',hint:'β΄ ενικό ρ. «είμαι»'},
+{type:'tf',text:'«Εμείς είμαστε» — σωστό;',answer:'✅',hint:'α΄ πληθ. ρ. «είμαι»'},
+{type:'mc',text:'«Αυτός ___ πολύ γρήγορα»',choices:['μιλάει','μιλάη','μιλαει','μιλάεις'],answer:'μιλάει',hint:'γ΄ ενικό -άει'},
+{type:'fill',text:'«Εσύ κοιμ___» — παθητικό',answer:'άσαι',hint:'β΄ ενικό -άσαι'},
+{type:'mc',text:'«Τα σκυλιά ___»',choices:['γαβγίζουν','γαβγίζον','γαβγιζουν','γαβγίζωνε'],answer:'γαβγίζουν',hint:'γ΄ πληθ. -ουν'},
+{type:'tf',text:'«Εσείς πάτε» — σωστό;',answer:'✅',hint:'β΄ πληθ. ανωμάλου «πάω»'},
+{type:'mc',text:'«Εγώ ___ στον ήλιο»',choices:['κάθομαι','κάθουμαι','κάθεμαι','κάθομε'],answer:'κάθομαι',hint:'α΄ ενικό παθητικού'},
+{type:'fill',text:'«Αυτή χαμογελ___»',answer:'άει',hint:'γ΄ ενικό -άει'},
+{type:'mc',text:'«Εμείς ___ στο τραπέζι»',choices:['τρώμε','τρώγουμε','τρώομε','τρωμε'],answer:'τρώμε',hint:'α΄ πληθ. ανωμάλου «τρώω»'},
+]},
+
+{id:'aoristos',icon:'⏪',title:'Αόριστος Ρημάτων',desc:'Τι έγινε στο παρελθόν;',xpReward:25,questions:[
+{type:'mc',text:'«Χθες ___ στο πάρκο»',choices:['έτρεξα','τρέχω','έτρεξε','τρέχα'],answer:'έτρεξα',hint:'α΄ ενικό αορίστου'},
+{type:'tf',text:'"Έγραψες το γράμμα;" — αόριστος;',answer:'✅',hint:'β΄ ενικό αορίστου'},
+{type:'mc',text:'«Τα παιδιά ___ ποδόσφαιρο»',choices:['έπαιξαν','παίξαν','έπαιξε','παιξαν'],answer:'έπαιξαν',hint:'γ΄ πληθ. αορίστου'},
+{type:'fill',text:'«Αυτός ___ (πηγαίνω → αόριστος)»',answer:'πήγε',hint:'ανώμαλος: πάω → πήγε'},
+{type:'mc',text:'«Εμείς ___ το βιβλίο»',choices:['διαβάσαμε','διαβάζαμε','διαβάσομε','διαβάσαμαι'],answer:'διαβάσαμε',hint:'α΄ πληθ. αορίστου -αμε'},
+{type:'tf',text:'"Εσείς φάγετε" — σωστός αόριστος;',answer:'✅',hint:'β΄ πληθ. ανωμάλου'},
+{type:'mc',text:'Αόριστος «βλέπω» γ΄ ενικό;',choices:['είδε','έβλεψε','βλέφτηκε','έβλεπε'],answer:'είδε',hint:'ανώμαλος: βλέπω → είδε'},
+{type:'fill',text:'«Χθες ___ (λέω → α΄ ενικό αόριστος)»',answer:'είπα',hint:'λέω → είπα'},
+{type:'mc',text:'«Εσύ ___ το δώρο;»',choices:['πήρες','παίρνεις','έπαρε','πήρε'],answer:'πήρες',hint:'β΄ ενικό αορίστου'},
+{type:'tf',text:'"Οι μαθητές έγραψαν" — γ΄ πληθ. αορίστου;',answer:'✅',hint:'-αν στο τέλος'},
+{type:'mc',text:'Αόριστος «έχω»;',choices:['είχα','έχω','έχαμε','χα'],answer:'είχα',hint:'ανώμαλος: έχω → είχα'},
+{type:'fill',text:'«Αυτοί ___ (φεύγω → αόριστος)»',answer:'έφυγαν',hint:'έ-φυ-γαν'},
+{type:'mc',text:'«Εγώ ___ καλά (κοιμάμαι → αόριστος)»',choices:['κοιμήθηκα','κοιμόμουν','κοιμάμαι','κοιμήθηκε'],answer:'κοιμήθηκα',hint:'παθητικός αόριστος -θηκα'},
+{type:'tf',text:'"Χθες έφαγα πίτσα" — "έφαγα" είναι αόριστος;',answer:'✅',hint:'τρώω → έφαγα'},
+{type:'mc',text:'«Εσείς ___ στη γιορτή»',choices:['ήρθατε','ήλθετε','ήρθαν','ήρθε'],answer:'ήρθατε',hint:'β΄ πληθ. «έρχομαι»'},
+{type:'fill',text:'«Εμείς ___ (μαθαίνω → αόριστος)»',answer:'μάθαμε',hint:'μαθ-αίνω → μάθ-αμε'},
+{type:'mc',text:'Αόριστος «κάνω» α΄ ενικό;',choices:['έκανα','κάνω','κανα','εκανα'],answer:'έκανα',hint:'έ + κανα'},
+{type:'tf',text:'"Ήπια νερό" — "ήπια" είναι αόριστος;',answer:'✅',hint:'πίνω → ήπια'},
+{type:'mc',text:'«Αυτή ___ (γράφω → αόριστος)»',choices:['έγραψε','γράφει','γραψε','εγραψε'],answer:'έγραψε',hint:'γ΄ ενικό αορίστου'},
+{type:'fill',text:'«Εσύ ___ (ακούω → αόριστος)»',answer:'άκουσες',hint:'ακούω → άκουσες'},
+{type:'mc',text:'«Εμείς ___ (φτάνω → αόριστος)»',choices:['φτάσαμε','φτάνουμε','φτάξαμε','εφτάσαμε'],answer:'φτάσαμε',hint:'φτάν-ω → φτάσ-αμε'},
+{type:'tf',text:'"Έχασε τα κλειδιά" — αόριστος;',answer:'✅',hint:'χάνω → έχασε'},
+{type:'mc',text:'Αόριστος «βρίσκω» γ΄ πληθ.;',choices:['βρήκαν','βρίσκουν','βρήκε','βρίσκαν'],answer:'βρήκαν',hint:'ανώμαλος: βρίσκω → βρήκαν'},
+{type:'fill',text:'«Αυτός ___ (πίνω → αόριστος)»',answer:'ήπιε',hint:'πίνω → ήπιε'},
+{type:'mc',text:'«Εγώ ___ (ανοίγω → αόριστος)»',choices:['άνοιξα','ανοίγω','ανοιξα','έανοιξα'],answer:'άνοιξα',hint:'άν-οιξα'},
+{type:'tf',text:'"Πήγαμε σινεμά" — αόριστος πληθυντικός;',answer:'✅',hint:'πάω → πήγαμε'},
+{type:'mc',text:'Αόριστος «δίνω» α΄ ενικό;',choices:['έδωσα','δίνω','δωσα','εδωσα'],answer:'έδωσα',hint:'ανώμαλος: δίνω → έδωσα'},
+{type:'fill',text:'«Εσείς ___ (λέω → αόριστος)»',answer:'είπατε',hint:'λέω → είπατε'},
+{type:'mc',text:'«Αυτοί ___ (παίρνω → αόριστος)»',choices:['πήραν','παίρνουν','έπαραν','παρανε'],answer:'πήραν',hint:'παίρνω → πήραν'},
+{type:'tf',text:'"Κοιμήθηκαν νωρίς" — παθητικός αόριστος;',answer:'✅',hint:'-θηκαν = παθητικός'},
+{type:'mc',text:'Αόριστος «χάνω» β΄ ενικό;',choices:['έχασες','χάνεις','χάσες','εχασες'],answer:'έχασες',hint:'έ + χασες'},
+]},
+
+{id:'dipla',icon:'🔁',title:'Διπλά Σύμφωνα',desc:'γγ/μπ/ντ/γκ/τσ/τζ',xpReward:20,questions:[
+{type:'mc',text:'Ποιο γράφεται σωστά;',choices:['αγγούρι','αγκούρι','αγούρι','αγγουρί'],answer:'αγγούρι',hint:'αγγ-ούρι'},
+{type:'tf',text:'"μπαλόνι" γράφεται με μπ;',answer:'✅',hint:'μπ = b'},
+{type:'mc',text:'Σωστή γραφή;',choices:['αντίο','αντιο','αντίω','αντίο'],answer:'αντίο',hint:'αντ-ίο'},
+{type:'fill',text:'«Παίζω ___άλα στην αυλή»',answer:'μπ',hint:'ball → ___άλα'},
+{type:'mc',text:'Ποιο έχει σωστό γκ;',choices:['αγκαλιά','αγκαλλιά','αγκάλια','αγκαλια'],answer:'αγκαλιά',hint:'αγκ-αλιά'},
+{type:'tf',text:'"τσάντα" γράφεται με τσ;',answer:'✅',hint:'τσ-άντα'},
+{type:'mc',text:'«Ο ___ είναι ψηλός»',choices:['άνθρωπος','ανθρωπος','ανθρώπος','ανθρωπος'],answer:'άνθρωπος',hint:'τόνος στο ά'},
+{type:'fill',text:'«Πήγα στο σού___ρ»',answer:'περ',hint:'μεγάλο κατάστημα'},
+{type:'mc',text:'Σωστή γραφή;',choices:['αγγλικά','αγκλικά','αγγλλικά','αγλικά'],answer:'αγγλικά',hint:'αγγ-λικά'},
+{type:'tf',text:'"ντομάτα" γράφεται με ντ;',answer:'✅',hint:'ντ-ομάτα'},
+{type:'mc',text:'Ποιο έχει λάθος;',choices:['μπισκότο','νταλίκα','αγγελος','τσιμέντο'],answer:'αγγελος',hint:'λείπει ο τόνος: άγγελος'},
+{type:'fill',text:'«Έφαγα ένα φα___ί»',answer:'ντα',hint:'κίτρινο φρούτο'},
+{type:'mc',text:'Σωστή γραφή;',choices:['τζάκι','τσάκι','τζακι','τσακί'],answer:'τζάκι',hint:'τζ + άκι'},
+{type:'tf',text:'"μπαρμπέκιου" γράφεται με μπ;',answer:'✅',hint:'μπ-αρμπ-έκιου'},
+{type:'mc',text:'«Ήπια ζεστό ___»',choices:['κακάο','κακάω','κακάου','κακαο'],answer:'κακάο',hint:'κακ-άο'},
+{type:'fill',text:'«Έπαιξα ___ύμπανο»',answer:'τ',hint:'τ-ύμπανο'},
+{type:'mc',text:'Σωστή γραφή;',choices:['εγγύηση','εγύηση','εγγύηση','εγγύιση'],answer:'εγγύηση',hint:'εγγ-ύηση'},
+{type:'tf',text:'"τζατζίκι" γράφεται με τζ;',answer:'✅',hint:'τζ-ατζ-ίκι'},
+{type:'mc',text:'«Ο ___ παίζει καλά»',choices:['μπασκετμπολίστας','μπασκετμπολίστας','μπάσκετ-μπολίστας','μπασκετμπολίστας'],answer:'μπασκετμπολίστας',hint:'μπ-άσκετ + μπ-ολίστας'},
+{type:'fill',text:'«Τρώω ___ ωμέγα» (λιπαρά οξέα)',answer:'ω',hint:'ω = Ωμέγα'},
+{type:'mc',text:'Ποιο είναι σωστό;',choices:['μπούκλα','μπούκλα','μπουκλα','μπούκλλα'],answer:'μπούκλα',hint:'μπ-ούκ-λα'},
+{type:'tf',text:'"γκαράζ" γράφεται με γκ;',answer:'✅',hint:'γκ-αράζ'},
+{type:'mc',text:'Σωστή γραφή;',choices:['σάντουιτς','σάντουιτς','σαντουιτς','σάντουιτς'],answer:'σάντουιτς',hint:'σάντ-ουιτς'},
+{type:'fill',text:'«Φοράω ___ρωποδέτες»',answer:'αν',hint:'αν-θρωπο-δέτες = αγκίδες παπουτσιών'},
+{type:'mc',text:'Ποιο γράφεται σωστά;',choices:['αγγίζω','αγκίζω','αγγίζω','αγίζω'],answer:'αγγίζω',hint:'αγγ-ίζω'},
+{type:'tf',text:'"μπαλέτο" γράφεται με μπ;',answer:'✅',hint:'μπ-αλέτο'},
+{type:'mc',text:'Σωστή γραφή;',choices:['ντεμοντέ','ντεμοντε','ντεμόντε','ντεμοντέ'],answer:'ντεμοντέ',hint:'ντ + τόνος στο -έ'},
+{type:'fill',text:'«Έφτιαξα ___ισκέτα»',answer:'μπ',hint:'γλυκό παγωτό σε ξυλάκι'},
+{type:'mc',text:'Ποιο έχει λάθος;',choices:['άγγελος','άνθρωπος','ντροπή','μπαλωνι'],answer:'μπαλωνι',hint:'λείπει ο τόνος: μπαλόνι'},
+{type:'tf',text:'"αγγόνι" γράφεται με γγ;',answer:'✅',hint:'αγγ-όνι'},
+{type:'mc',text:'Σωστή γραφή;',choices:['εντελώς','ενδελώς','εντελώς','εντελλώς'],answer:'εντελώς',hint:'εν-τε-λώς'},
+]},
+
+{id:'omoiha',icon:'⚠️',title:'Ομόηχα & Παγίδες',desc:'ο/ω, η/ι/υ, ε/αι',xpReward:25,questions:[
+{type:'mc',text:'«Η ___ βγαίνει τη νύχτα»',choices:['σελήνη','σελίνη','σελυνη','σέληνη'],answer:'σελήνη',hint:'σελ-ή-νη'},
+{type:'tf',text:'"Τι ωραία μέρα!" — "τι" χωρίς τόνο;',answer:'✅',hint:'επιφώνημα = χωρίς τόνο'},
+{type:'mc',text:'Ποιο γράφεται σωστά;',choices:['νερό','νερώ','νέρο','νέρω'],answer:'νερό',hint:'ουδέτερο = -ο'},
+{type:'fill',text:'«Σήμερα ___ πολύ ζέστη»',answer:'έχει',hint:'γ΄ ενικό «έχω»'},
+{type:'mc',text:'«Το ___ είναι ψηλό»',choices:['δέντρο','δέντρω','ντέντρο','δέντρο'],answer:'δέντρο',hint:'ουδέτερο = -ο'},
+{type:'tf',text:'"η θάλασσα" γράφεται με -σσ-;',answer:'✅',hint:'θά-λασ-σα'},
+{type:'mc',text:'Ομόηχα: ποιο ζεύγος έχει διαφ. σημασία;',choices:['ήλιος-ίλιος','γάτα-γάτα','σπίτι-σπίτι','μήλο-μήλο'],answer:'ήλιος-ίλιος',hint:'άστρο vs στρατιωτικός όρος'},
+{type:'fill',text:'«Η μαμά ___ στον κήπο» (ρ. «είμαι»)',answer:'είναι',hint:'γ΄ ενικό «είμαι»'},
+{type:'mc',text:'«___ πολύ κρύο σήμερα»',choices:['Έχει','Έχη','Εχει','εχει'],answer:'Έχει',hint:'κεφαλαίο + ει'},
+{type:'tf',text:'"Πολύ" γράφεται με υ στο τέλος;',answer:'✅',hint:'πολ-ύ'},
+{type:'mc',text:'Ποιο είναι σωστό;',choices:['ωραίος','ωραίως','ωρέος','ωραιος'],answer:'ωραίος',hint:'ω-ραί-ος'},
+{type:'fill',text:'«Το ___ έχει φτερά» (ζώο)',answer:'πουλί',hint:'πουλ-ί'},
+{type:'mc',text:'«Χθες ___ στο σινεμά»',choices:['πήγαμε','πίγαμε','πηγαμε','πήγαμαι'],answer:'πήγαμε',hint:'η στο πή-'},
+{type:'tf',text:'"Εγώ" γράφεται με γ;',answer:'✅',hint:'ε-γώ'},
+{type:'mc',text:'Σωστή γραφή;',choices:['ευχαριστώ','ευχαρηστώ','ευχαριστω','ευχαρηστω'],answer:'ευχαριστώ',hint:'ι + -ώ'},
+{type:'fill',text:'«___ είμαι εγώ;» — ερωτηματικό',answer:'Ποιος',hint:'Ποιος/Ποια/Ποιο'},
+{type:'mc',text:'Σωστή γραφή;',choices:['μητέρα','μητέρα','μιτέρα','μυτέρα'],answer:'μητέρα',hint:'μη-τέ-ρα'},
+{type:'tf',text:'"γυναίκα" γράφεται με υ;',answer:'✅',hint:'γυ-ναί-κα'},
+{type:'mc',text:'«Πήγα στο ___ χθες»',choices:['σχολείο','σχολεηο','σχολείω','σχολείο'],answer:'σχολείο',hint:'σχο-λεί-ο'},
+{type:'fill',text:'«Έχω ___ μολύβια» (αριθμός 5)',answer:'πέντε',hint:'4+1=?'},
+{type:'mc',text:'Ποιο είναι σωστό;',choices:['κορίτσι','κορίτση','κοριτσι','κορήτσι'],answer:'κορίτσι',hint:'κο-ρίτ-σι'},
+{type:'tf',text:'"αγόρι" γράφεται με ο;',answer:'✅',hint:'αγ-ό-ρι'},
+{type:'mc',text:'«Η ___ είναι μπλε»',choices:['θάλασσα','θάλαζα','θαλασσα','θάλαζα'],answer:'θάλασσα',hint:'θά-λασ-σα'},
+{type:'fill',text:'«Ζω στην ___ της Κέρκυρας»',answer:'πόλη',hint:'τόνος στο ό'},
+{type:'mc',text:'Σωστή γραφή;',choices:['παράθυρο','παράθυρω','παράθηρο','παραθυρο'],answer:'παράθυρο',hint:'πα-ρά-θυ-ρο'},
+{type:'tf',text:'"πόλη" γράφεται με η στο τέλος;',answer:'✅',hint:'πό-λη'},
+{type:'mc',text:'«Πάρε ___ ομπρέλα σου»',choices:['την','τήν','τιν','τυν'],answer:'την',hint:'άρθρο χωρίς τόνο'},
+{type:'fill',text:'«Η ___ μου αρρώστησε» (αδερφός θηλ.)',answer:'αδερφή',hint:'αδερφ-ή'},
+{type:'mc',text:'Ποιο είναι λάθος;',choices:['βιβλίο','τετράδιο','μολυβι','σβήστρα'],answer:'μολυβι',hint:'λείπει ο τόνος: μολύβι'},
+{type:'tf',text:'"φίλος" γράφεται με ι;',answer:'✅',hint:'φί-λος'},
+]},
+
+{id:'tonismos',icon:'΄',title:'Τονισμός',desc:'Λήγουσα / Παραλήγουσα / Προπαραλήγουσα',xpReward:25,questions:[
+{type:'mc',text:'Ποιο τονίζεται σωστά;',choices:['άνθρωπος','ανθρώπος','ανθρωπός','ανθρωπος'],answer:'άνθρωπος',hint:'προπαραλήγουσα'},
+{type:'tf',text:'"καλός" τονίζεται στη λήγουσα;',answer:'✅',hint:'κα-λός'},
+{type:'mc',text:'Ποιο είναι σωστό;',choices:['θάλασσα','θαλάσσα','θαλασσά','θαλασσα'],answer:'θάλασσα',hint:'προπαραλήγουσα'},
+{type:'fill',text:'Τόνισε: «ανθρωπος»',answer:'άνθρωπος',hint:'τόνος στο ά'},
+{type:'mc',text:'Μονοσύλλαβα άρθρα τονίζονται;',choices:['Όχι ποτέ','Πάντοτε','Μερικές φορές','Μόνο σε ερώτηση'],answer:'Όχι ποτέ',hint:'ο/η/το — χωρίς τόνο'},
+{type:'tf',text:'"Πού πας;" — το "πού" παίρνει τόνο;',answer:'✅',hint:'ερωτηματικό "πού" = τόνος'},
+{type:'mc',text:'Ποιο τονίζεται σωστά;',choices:['παράθυρο','παραθύρο','παραθυρό','παραθυρο'],answer:'παράθυρο',hint:'παραλήγουσα'},
+{type:'fill',text:'Τόνισε: «καλοκαιρι»',answer:'καλοκαίρι',hint:'καλο-καί-ρι'},
+{type:'mc',text:'Σωστός τονισμός;',choices:['μαμά','μάμα','μαμα','Μαμά'],answer:'μαμά',hint:'τόνος στο τελευταίο -ά'},
+{type:'tf',text:'"τι" (ερωτηματικό) χωρίς τόνο;',answer:'✅',hint:'"τι κάνεις;" — χωρίς τόνο'},
+{type:'mc',text:'Ποιο είναι σωστό;',choices:['πόλη','πολή','πολη','πόλη'],answer:'πόλη',hint:'πό-λη'},
+{type:'fill',text:'Τόνισε: «σχολειο»',answer:'σχολείο',hint:'σχο-λεί-ο'},
+{type:'mc',text:'Σωστός τονισμός;',choices:['ουρανός','ούρανος','ουράνος','ουρανος'],answer:'ουρανός',hint:'λήγουσα'},
+{type:'tf',text:'"μη" (αρνητικό μόριο) χωρίς τόνο;',answer:'✅',hint:'μονοσύλλαβο μόριο'},
+{type:'mc',text:'Ποιο τονίζεται σωστά;',choices:['μολύβι','μόλυβι','μολυβί','μολυβι'],answer:'μολύβι',hint:'προπαραλήγουσα'},
+{type:'fill',text:'Τόνισε: «τετραδιο»',answer:'τετράδιο',hint:'τε-τρά-διο'},
+{type:'mc',text:'Σωστός τονισμός;',choices:['θάλασσα','θαλάσσα','θαλασσά','θαλλασσα'],answer:'θάλασσα',hint:'θά-λασ-σα'},
+{type:'tf',text:'"που" (αναφορικό) χωρίς τόνο;',answer:'✅',hint:'"το σπίτι που βλέπεις" — χωρίς τόνο'},
+{type:'mc',text:'Ποιο τονίζεται λάθος;',choices:['σχολείο','παιδί','βιβλιο','δάσκαλος'],answer:'βιβλιο',hint:'βι-βλί-ο — λείπει ο τόνος'},
+{type:'fill',text:'Τόνισε: «δασκαλος»',answer:'δάσκαλος',hint:'δά-σκα-λος'},
+{type:'mc',text:'Σωστός τονισμός αόριστου;',choices:['έγραψα','εγράψα','έγραψα','εγραψα'],answer:'έγραψα',hint:'έ + γραψα'},
+{type:'tf',text:'"έτρεξα" τονίζεται στην προπαραλήγουσα;',answer:'✅',hint:'έ-τρε-ξα'},
+{type:'mc',text:'Ποιο τονίζεται σωστά;',choices:['κορίτσι','κοριτσί','κόριτσι','κορίτσι'],answer:'κορίτσι',hint:'κο-ρίτ-σι'},
+{type:'fill',text:'Τόνισε: «αδερφη»',answer:'αδερφή',hint:'α-δερ-φή'},
+{type:'mc',text:'Σωστός τονισμός;',choices:['παιδί','παίδι','πάιδι','παιδι'],answer:'παιδί',hint:'παι-δί'},
+{type:'tf',text:'"έφαγα" τονίζεται σωστά;',answer:'✅',hint:'έ-φα-γα'},
+{type:'mc',text:'Ποιο τονίζεται λάθος;',choices:['φίλος','σχολείο','μητερα','αδερφή'],answer:'μητερα',hint:'μη-τέ-ρα — λείπει τόνος'},
+{type:'fill',text:'Τόνισε: «βιβλιο»',answer:'βιβλίο',hint:'βι-βλί-ο'},
+{type:'mc',text:'Σωστός τονισμός;',choices:['ψωμί','ψωμι','ψώμι','ψωμί'],answer:'ψωμί',hint:'ψω-μί'},
+{type:'tf',text:'"κλειδί" τονίζεται στη λήγουσα;',answer:'✅',hint:'κλει-δί'},
+{type:'mc',text:'Ποιο τονίζεται σωστά;',choices:['γυαλιά','γυάλια','γύαλια','γυαλια'],answer:'γυαλιά',hint:'γυα-λιά'},
+]},
+
+{id:'synthetes',icon:'🧩',title:'Σύνθετες Λέξεις',desc:'Προθήματα & σύνθεση',xpReward:25,questions:[
+{type:'mc',text:'Σωστή γραφή;',choices:['συνεργασία','σινεργασία','συνεργασσία','σύνεργασία'],answer:'συνεργασία',hint:'συν + εργασία'},
+{type:'tf',text:'"Υπεράνθρωπος" = υπέρ + άνθρωπος;',answer:'✅',hint:'πρόθεση υπέρ'},
+{type:'mc',text:'Τι σημαίνει "μεταφέρω";',choices:['φέρω πέρα','φέρω ξανά','φέρω κάτω','φέρω εδώ'],answer:'φέρω πέρα',hint:'μετά = πέρα'},
+{type:'fill',text:'«___ + γραφή = τηλεγραφία»',answer:'τηλε',hint:'από μακριά'},
+{type:'mc',text:'Ποιο πρόθεμα σημαίνει "ξανά";',choices:['ανα-','μετα-','υπο-','κατα-'],answer:'ανα-',hint:'ανα = πάλι'},
+{type:'tf',text:'"Αντικαθιστώ" = αντί + καθιστώ;',answer:'✅',hint:'αντί = εναντίον'},
+{type:'mc',text:'"Υπογραμμίζω" σημαίνει;',choices:['βάζω γραμμή κάτω','βάζω γραμμή πάνω','σβήνω γραμμή','γράφω γραμμή'],answer:'βάζω γραμμή κάτω',hint:'υπό = κάτω από'},
+{type:'fill',text:'«___ + ποίηση = απλοποίηση»',answer:'απλο',hint:'κάνω κάτι απλό'},
+{type:'mc',text:'Σωστή γραφή;',choices:['εκπαίδευση','εγπαίδευση','εκπεδευση','εκπαιδευση'],answer:'εκπαίδευση',hint:'εκ + παίδ + ευση'},
+{type:'tf',text:'"Παρακολουθώ" = παρα + κολουθώ;',answer:'✅',hint:'παρά = δίπλα'},
+{type:'mc',text:'Ποιο πρόθεμα σημαίνει "κάτω";',choices:['κατα-','ανα-','επι-','μετα-'],answer:'κατα-',hint:'κατα + βαίνω = κατεβαίνω'},
+{type:'fill',text:'«___ + εκπ/κός = υπερεκπαιδευτικός»',answer:'υπερ',hint:'πάνω από τα όρια'},
+{type:'mc',text:'"Αποθήκη" = από + ___',choices:['θήκη','θηκη','θήκι','θηκί'],answer:'θήκη',hint:'αποθ-ήκη'},
+{type:'tf',text:'"Διακόπτω" = δια + κόπτω;',answer:'✅',hint:'δια = μέσα, διαμέσου'},
+{type:'mc',text:'Σωστή γραφή;',choices:['αντεπίθεση','αντρεπίθεση','αντιεπίθεση','αντεπιθεση'],answer:'αντεπίθεση',hint:'αντί + επίθεση'},
+{type:'fill',text:'"τηλε + όραση = ___"',answer:'τηλεόραση',hint:'τηλε-ό-ρα-ση'},
+{type:'mc',text:'Τι σημαίνει "εισαγωγή";',choices:['φέρνω μέσα','φέρνω έξω','φέρνω πάνω','φέρνω κάτω'],answer:'φέρνω μέσα',hint:'εις = μέσα + άγω = φέρνω'},
+{type:'tf',text:'"εξαγωγή" = εξ + αγωγή;',answer:'✅',hint:'εξ = έξω'},
+{type:'mc',text:'Σωστή γραφή;',choices:['περιβάλλον','περιβάλον','περιβάλλων','περιβαλον'],answer:'περιβάλλον',hint:'περι + βάλλον'},
+{type:'fill',text:'"προ + σχολικός = ___"',answer:'προσχολικός',hint:'πριν το σχολείο'},
+{type:'mc',text:'Τι σημαίνει "κατάβαση";',choices:['κατέβασμα','ανέβασμα','πέρασμα','στάθμευση'],answer:'κατέβασμα',hint:'κατά + βαίνω = κατεβαίνω'},
+{type:'tf',text:'"ανακαλύπτω" = ανα + καλύπτω;',answer:'✅',hint:'ανα = ξανά'},
+{type:'mc',text:'Σωστή γραφή;',choices:['επικοινωνία','επικοινωνεία','επικοινωνία','επικοινωνήα'],answer:'επικοινωνία',hint:'επι + κοινωνία'},
+{type:'fill',text:'"αυτο + κίνητο = ___"',answer:'αυτοκίνητο',hint:'αυτ-ο-κί-νη-το'},
+{type:'mc',text:'Τι σημαίνει "εκτός";',choices:['έξω από','μέσα σε','πάνω από','κάτω από'],answer:'έξω από',hint:'εκ = έξω + τος'},
+{type:'tf',text:'"υποβρύχιο" = υπο + βρύχιο;',answer:'✅',hint:'υπό = κάτω από'},
+{type:'mc',text:'Σωστή γραφή;',choices:['παράδειγμα','παράδηγμα','παραδειγμα','παράδεγμα'],answer:'παράδειγμα',hint:'πα-ρά-δειγ-μα'},
+{type:'fill',text:'"συν + εργάτης = ___"',answer:'συνεργάτης',hint:'συν-ερ-γά-της'},
+{type:'mc',text:'Τι σημαίνει "αναγέννηση";',choices:['νέα γέννηση','θάνατος','παλιά ιστορία','τρόπος ζωής'],answer:'νέα γέννηση',hint:'ανα = ξανά + γέννηση'},
+{type:'tf',text:'"φιλοσοφία" = φιλο + σοφία;',answer:'✅',hint:'φίλος + σοφία'},
+]},
+
+{id:'lexilogi',icon:'📖',title:'Τι Σημαίνει;',desc:'Λεξιλόγιο 5ης Δημοτικού',xpReward:30,questions:[
+{type:'mc',text:'Τι σημαίνει "αδιάφορος";',choices:['αυτός που δεν νοιάζεται','αυτός που νοιάζεται πολύ','αυτός που είναι διαφορετικός','αυτός που αγαπά'],answer:'αυτός που δεν νοιάζεται',hint:'α- = χωρίς ενδιαφέρον'},
+{type:'tf',text:'"ευγενικός" = αυτός που συμπεριφέρεται καλά;',answer:'✅',hint:'ευ = καλά'},
+{type:'mc',text:'Τι σημαίνει "ανέκδοτο";',choices:['αστεία ιστορία','σοβαρή ιστορία','παλιά ιστορία','τρομακτική ιστορία'],answer:'αστεία ιστορία',hint:'λέμε για να γελάσουμε'},
+{type:'fill',text:'«Ο ___ ζει μόνος» (αρχίζει από μοναχ-)',answer:'μοναχικός',hint:'μόνος → μοναχ-ικός'},
+{type:'mc',text:'Τι σημαίνει "αλτρουισμός";',choices:['φροντίδα για τους άλλους','φροντίδα για τον εαυτό','αγάπη για τη φύση','φόβος για τους άλλους'],answer:'φροντίδα για τους άλλους',hint:'για τους άλλους'},
+{type:'tf',text:'"δειλός" είναι αντίθετο του "γενναίος";',answer:'✅',hint:'δειλός ↔ γενναίος'},
+{type:'mc',text:'Τι σημαίνει "παράδοξο";',choices:['κάτι περίεργο','κάτι ωραίο','κάτι παλιό','κάτι καινούριο'],answer:'κάτι περίεργο',hint:'παρά + δόξα = εναντίον γνώμης'},
+{type:'tf',text:'"επίμονος" = αυτός που δεν παραιτείται;',answer:'✅',hint:'επι + μονή'},
+{type:'mc',text:'Τι σημαίνει "εφήμερος";',choices:['διαρκεί λίγο','διαρκεί για πάντα','είναι γρήγορος','είναι αργός'],answer:'διαρκεί λίγο',hint:'εφ + ήμερα = για μία μέρα'},
+{type:'fill',text:'«Ο ___ γράφει βιβλία» (συγγρ-)',answer:'συγγραφέας',hint:'συγγρ-αφέας'},
+{type:'mc',text:'Τι σημαίνει "αμελής";',choices:['αυτός που δεν φροντίζει','αυτός που φροντίζει πολύ','αυτός που αγαπά','αυτός που μισεί'],answer:'αυτός που δεν φροντίζει',hint:'α + μελής = χωρίς μέλημα'},
+{type:'tf',text:'"γλωσσομαθής" = αυτός που ξέρει πολλές γλώσσες;',answer:'✅',hint:'γλώσσα + μαθής'},
+{type:'mc',text:'Τι σημαίνει "ανιδιοτελής";',choices:['δεν ζητά τίποτα για τον εαυτό του','ζητά πολλά','είναι τεμπέλης','αγαπά τα χρήματα'],answer:'δεν ζητά τίποτα για τον εαυτό του',hint:'αν + ίδιο + τελής'},
+{type:'fill',text:'«Η ___ = αγάπη για γνώση» (φιλο-)',answer:'φιλομάθεια',hint:'φιλο + μάθεια'},
+{type:'mc',text:'Τι σημαίνει "συνειδητός";',choices:['αυτός που το ξέρει και το κάνει','αυτός που το ξέχασε','αυτός που κοιμάται','αυτός που τρέχει'],answer:'αυτός που το ξέρει και το κάνει',hint:'συν + είδηση'},
+{type:'tf',text:'"φιλόζωος" = αυτός που αγαπά τα ζώα;',answer:'✅',hint:'φίλος + ζώα'},
+{type:'mc',text:'Τι σημαίνει "εμπόδιο";',choices:['κάτι που μπλοκάρει','κάτι που βοηθά','κάτι που κινείται','κάτι που λάμπει'],answer:'κάτι που μπλοκάρει',hint:'εν + πόδι = στο πόδι'},
+{type:'fill',text:'«Η ___ = η αγάπη για τη σοφία»',answer:'φιλοσοφία',hint:'φίλος + σοφία'},
+{type:'mc',text:'Τι σημαίνει "φιλόδοξος";',choices:['αυτός που θέλει δόξα','αυτός που φοβάται','αυτός που είναι ήσυχος','αυτός που αγαπά'],answer:'αυτός που θέλει δόξα',hint:'φίλος + δόξα'},
+{type:'tf',text:'"κατανόηση" = κατα + νοώ;',answer:'✅',hint:'κατα + νοώ = καταλαβαίνω'},
+{type:'mc',text:'Τι σημαίνει "ανθεκτικός";',choices:['αυτός που αντέχει','αυτός που σπάει εύκολα','αυτός που τρέχει','αυτός που κοιμάται'],answer:'αυτός που αντέχει',hint:'αντέχω → ανθεκτικός'},
+{type:'fill',text:'«Ο ___ κάνει νόμους» (αρχίζει από νομο-)',answer:'νομοθέτης',hint:'νόμο + θέτης'},
+{type:'mc',text:'Τι σημαίνει "απαισιόδοξος";',choices:['αυτός που βλέπει τα πράγματα αρνητικά','αυτός που είναι χαρούμενος','αυτός που αγαπά','αυτός που τρέχει'],answer:'αυτός που βλέπει τα πράγματα αρνητικά',hint:'αντίθετο του αισιόδοξου'},
+{type:'tf',text:'"αισιόδοξος" = αυτός που βλέπει θετικά;',answer:'✅',hint:'αισίως + δόξα'},
+{type:'mc',text:'Τι σημαίνει "τεμπέλης";',choices:['αυτός που δεν θέλει να δουλέψει','αυτός που δουλεύει πολύ','αυτός που τρέχει','αυτός που κοιμάται νωρίς'],answer:'αυτός που δεν θέλει να δουλέψει',hint:'ο αντίθετος του εργατικού'},
+{type:'fill',text:'«Ο ___ ζει μόνιμα σε άλλη χώρα»',answer:'μετανάστης',hint:'μετα + νάστης'},
+{type:'mc',text:'Τι σημαίνει "περίεργος";',choices:['αυτός που θέλει να μαθαίνει','αυτός που κοιμάται','αυτός που τρέχει','αυτός που μισεί'],answer:'αυτός που θέλει να μαθαίνει',hint:'περί + εργος = γύρω από τα έργα'},
+{type:'tf',text:'"εργατικός" = αυτός που δουλεύει πολύ;',answer:'✅',hint:'εργάζομαι → εργατικός'},
+{type:'mc',text:'Τι σημαίνει "υπεύθυνος";',choices:['αυτός που φέρει ευθύνη','αυτός που φεύγει','αυτός που κοιμάται','αυτός που παίζει'],answer:'αυτός που φέρει ευθύνη',hint:'υπέρ + ευθύνη'},
+{type:'fill',text:'«Η ___ = το αντίθετο της αδικίας»',answer:'δικαιοσύνη',hint:'δίκαιος → δικαιοσύνη'},
+{type:'mc',text:'Τι σημαίνει "σεβασμός";',choices:['εκτίμηση για κάτι ή κάποιον','αδιαφορία','μίσος','φόβος'],answer:'εκτίμηση για κάτι ή κάποιον',hint:'σέβομαι → σεβασμός'},
+{type:'tf',text:'"ανεξάρτητος" = αυτός που δεν εξαρτάται από κανέναν;',answer:'✅',hint:'αν + εξαρτώμαι'},
+]},
+
+{id:'synonyma',icon:'🔄',title:'Συνώνυμα & Αντίθετα',desc:'Ίδια σημασία — Εναντία',xpReward:25,questions:[
+{type:'mc',text:'Συνώνυμο του "ωραίος";',choices:['όμορφος','άσχημος','ψηλός','χοντρός'],answer:'όμορφος',hint:'ίδια σημασία'},
+{type:'tf',text:'"γρήγορος" είναι αντίθετο του "αργός";',answer:'✅',hint:'γρήγορος ↔ αργός'},
+{type:'mc',text:'Αντίθετο του "ψυχρός";',choices:['θερμός','παγωμένος','κρύος','δροσερός'],answer:'θερμός',hint:'ψυχρός ↔ θερμός'},
+{type:'fill',text:'Συνώνυμο του "μεγάλος":',answer:'τεράστιος',hint:'πολύ μεγάλος'},
+{type:'mc',text:'Συνώνυμο του "φοβάμαι";',choices:['τρομάζω','χαίρομαι','αγαπώ','μισώ'],answer:'τρομάζω',hint:'ίδιο συναίσθημα'},
+{type:'tf',text:'"σκοτεινός" είναι αντίθετο του "φωτεινός";',answer:'✅',hint:'σκότος ↔ φως'},
+{type:'mc',text:'Αντίθετο του "αρχίζω";',choices:['τελειώνω','συνεχίζω','επαναλαμβάνω','παραλείπω'],answer:'τελειώνω',hint:'αρχή ↔ τέλος'},
+{type:'fill',text:'Συνώνυμο του "κλαίω":',answer:'δακρύζω',hint:'πέφτουν δάκρυα'},
+{type:'mc',text:'Συνώνυμο του "δυνατός";',choices:['ισχυρός','αδύναμος','ψηλός','κοντός'],answer:'ισχυρός',hint:'ίδια δύναμη'},
+{type:'tf',text:'"χαρούμενος" είναι αντίθετο του "λυπημένος";',answer:'✅',hint:'χαρά ↔ λύπη'},
+{type:'mc',text:'Αντίθετο του "εύκολος";',choices:['δύσκολος','απλός','βαρετός','ωραίος'],answer:'δύσκολος',hint:'εύκολος ↔ δύσκολος'},
+{type:'fill',text:'Συνώνυμο του "σπίτι":',answer:'οικία',hint:'πιο επίσημη λέξη'},
+{type:'mc',text:'Συνώνυμο του "μιλώ";',choices:['ομιλώ','σιωπώ','ακούω','βλέπω'],answer:'ομιλώ',hint:'πιο επίσημα'},
+{type:'tf',text:'"πλούσιος" είναι αντίθετο του "φτωχός";',answer:'✅',hint:'πλούτος ↔ φτώχεια'},
+{type:'mc',text:'Αντίθετο του "ανοίγω";',choices:['κλείνω','σπάω','χτυπώ','φεύγω'],answer:'κλείνω',hint:'ανοίγω ↔ κλείνω'},
+{type:'fill',text:'Συνώνυμο του "τρέχω":',answer:'σπεύδω',hint:'πηγαίνω γρήγορα'},
+{type:'mc',text:'Αντίθετο του "ψηλός";',choices:['κοντός','παχύς','λεπτός','μικρός'],answer:'κοντός',hint:'ψηλός ↔ κοντός'},
+{type:'tf',text:'"αγαπώ" είναι αντίθετο του "μισώ";',answer:'✅',hint:'αγάπη ↔ μίσος'},
+{type:'mc',text:'Συνώνυμο του "έξυπνος";',choices:['ευφυής','ανόητος','τεμπέλης','άσχημος'],answer:'ευφυής',hint:'ευ + φυής = καλής φύσης'},
+{type:'fill',text:'Αντίθετο του "σκοτάδι":',answer:'φως',hint:'φω-τεινός'},
+{type:'mc',text:'Συνώνυμο του "γελώ";',choices:['χαχανίζω','κλαίω','φωνάζω','σιωπώ'],answer:'χαχανίζω',hint:'γέλιο'},
+{type:'tf',text:'"ζεστός" είναι αντίθετο του "κρύος";',answer:'✅',hint:'ζεστό ↔ κρύο'},
+{type:'mc',text:'Αντίθετο του "γενναίος";',choices:['δειλός','έξυπνος','ψηλός','γρήγορος'],answer:'δειλός',hint:'γενναίος ↔ δειλός'},
+{type:'fill',text:'Συνώνυμο του "δρόμος":',answer:'οδός',hint:'ο-δός'},
+{type:'mc',text:'Συνώνυμο του "φαγητό";',choices:['τροφή','ποτό','αέρας','νερό'],answer:'τροφή',hint:'αυτό που τρώμε'},
+{type:'tf',text:'"παχύς" είναι αντίθετο του "λεπτός";',answer:'✅',hint:'παχύς ↔ λεπτός'},
+{type:'mc',text:'Αντίθετο του "πάνω";',choices:['κάτω','δίπλα','μπροστά','πίσω'],answer:'κάτω',hint:'πάνω ↔ κάτω'},
+{type:'fill',text:'Συνώνυμο του "παιδί":',answer:'νήπιο',hint:'μικρό παιδί'},
+{type:'mc',text:'Συνώνυμο του "σκέφτομαι";',choices:['συλλογίζομαι','κοιμάμαι','τρέχω','παίζω'],answer:'συλλογίζομαι',hint:'δουλεύει το μυαλό'},
+{type:'tf',text:'"αρχαίος" είναι αντίθετο του "σύγχρονος";',answer:'✅',hint:'αρχαίος ↔ σύγχρονος'},
+]},
+
+{id:'oikogeneies',icon:'🌳',title:'Οικογένειες Λέξεων',desc:'Ίδια ρίζα, διαφορετικές λέξεις',xpReward:25,questions:[
+{type:'mc',text:'Ποια λέξη ΔΕΝ ανήκει στην οικογένεια "γράφω";',choices:['γραφή','γραφείο','γράμμα','γλώσσα'],answer:'γλώσσα',hint:'γράφ- / γραμ- = ίδια ρίζα'},
+{type:'tf',text:'"αγάπη" και "αγαπώ" ανήκουν στην ίδια οικογένεια;',answer:'✅',hint:'ρίζα: αγαπ-'},
+{type:'mc',text:'Ποια λέξη ανήκει στην οικογένεια "φως";',choices:['φωτογραφία','σκοτάδι','νύχτα','σκιά'],answer:'φωτογραφία',hint:'φωτο- = φως'},
+{type:'fill',text:'«σχολείο → ___ιάρχης» (διευθυντής σχολείου)',answer:'σχολ',hint:'σχολ + ιάρχης'},
+{type:'mc',text:'Ποια ανήκει στην οικογένεια "θάλασσα";',choices:['θαλασσινός','ουρανός','βουνό','ποτάμι'],answer:'θαλασσινός',hint:'θαλασσ + ινός'},
+{type:'tf',text:'"παιδί", "παιδαγωγός", "παιδεία" — ίδια οικογένεια;',answer:'✅',hint:'ρίζα: παιδ-'},
+{type:'mc',text:'Ποια λέξη ΔΕΝ ανήκει στην οικογένεια "νερό";',choices:['νεροχύτης','νερόμυλος','νεροποντή','αεράκι'],answer:'αεράκι',hint:'νερο- = ρίζα'},
+{type:'fill',text:'«βιβλίο → ___οθήκη» (μέρος με βιβλία)',answer:'βιβλι',hint:'βιβλι + οθήκη'},
+{type:'mc',text:'Ποια ανήκει στην οικογένεια "πόλη";',choices:['πολίτης','αγρότης','νησιώτης','βουνίσιος'],answer:'πολίτης',hint:'πολ + ίτης'},
+{type:'tf',text:'"δάσκαλος" και "δασκάλα" ανήκουν στην ίδια οικογένεια;',answer:'✅',hint:'ρίζα: δάσκαλ-'},
+{type:'mc',text:'Ποια ΔΕΝ ανήκει στην οικογένεια "χέρι";',choices:['χειροτεχνία','χειροκρότημα','χειρούργος','ποδόσφαιρο'],answer:'ποδόσφαιρο',hint:'χειρ- = χέρι'},
+{type:'fill',text:'«ψάρι → ___άς» (αυτός που ψαρεύει)',answer:'ψαρ',hint:'ψαρ + άς'},
+{type:'mc',text:'Ποια ανήκει στην οικογένεια "γη";',choices:['γεωγραφία','θαλασσογραφία','ουρανογραφία','αεροπορία'],answer:'γεωγραφία',hint:'γεω- = γη'},
+{type:'tf',text:'"αγαπητός" ανήκει στην οικογένεια "αγάπη";',answer:'✅',hint:'αγαπ + ητός'},
+{type:'mc',text:'Ποια ΔΕΝ ανήκει στην οικογένεια "πυρ" (φωτιά);',choices:['πυροσβέστης','πυρκαγιά','πυραύλος','παγάκι'],answer:'παγάκι',hint:'πυρ- = φωτιά'},
+{type:'fill',text:'«μουσική → ___ός» (αυτός που παίζει μουσική)',answer:'μουσικ',hint:'μουσικ + ός'},
+{type:'mc',text:'Ποια ανήκει στην οικογένεια "δρόμος";',choices:['δρομέας','ποδηλάτης','κολυμβητής','παίκτης'],answer:'δρομέας',hint:'δρομ + έας'},
+{type:'tf',text:'"φίλος" και "φιλία" ανήκουν στην ίδια οικογένεια;',answer:'✅',hint:'ρίζα: φιλ-'},
+{type:'mc',text:'Ποια ΔΕΝ ανήκει στην οικογένεια "αέρας";',choices:['αεροπλάνο','αεροδρόμιο','αερόστατο','υδροπλάνο'],answer:'υδροπλάνο',hint:'υδρο- = νερό, όχι αέρας'},
+{type:'fill',text:'«σπίτι → ___νοικός» (αυτός που νοικιάζει)',answer:'εν',hint:'εν + σπιτ... όχι, σκέψου: ενοικιαστής'},
+{type:'mc',text:'Ποια ανήκει στην οικογένεια "χρόνος";',choices:['χρονολογία','ημερολόγιο','εβδομαδιαίος','μηνιαίος'],answer:'χρονολογία',hint:'χρονο- = χρόνος'},
+{type:'tf',text:'"αγροτικός" ανήκει στην οικογένεια "αγρός";',answer:'✅',hint:'αγρ + οτικός'},
+{type:'mc',text:'Ποια ΔΕΝ ανήκει στην οικογένεια "γάλα";',choices:['γαλακτοκομείο','γαλακτερός','γαλαζοπράσινος','γαλακτοβάκιλος'],answer:'γαλαζοπράσινος',hint:'γαλάζιο ≠ γάλα'},
+{type:'fill',text:'«ήλιος → ___ιακός» (που αφορά τον ήλιο)',answer:'ηλι',hint:'ηλι + ακός'},
+{type:'mc',text:'Ποια ανήκει στην οικογένεια "λόγος";',choices:['λογοτεχνία','ζωγραφική','μουσική','γυμναστική'],answer:'λογοτεχνία',hint:'λογο- = λόγος'},
+{type:'tf',text:'"ψυχολόγος" ανήκει στην οικογένεια "ψυχή";',answer:'✅',hint:'ψυχο- = ψυχή'},
+{type:'mc',text:'Ποια ΔΕΝ ανήκει στην οικογένεια "βιβλίο";',choices:['βιβλιοθήκη','βιβλιοπωλείο','βιβλιόφιλος','βουνοκορφή'],answer:'βουνοκορφή',hint:'βιβλι- = βιβλίο'},
+{type:'fill',text:'«τέχνη → ___τεχνης» (αυτός που κάνει τέχνη)',answer:'καλλι',hint:'καλλι + τέχνης'},
+{type:'mc',text:'Ποια ανήκει στην οικογένεια "οίκος" (σπίτι);',choices:['οικογένεια','αγρογένεια','πολεογένεια','δασογένεια'],answer:'οικογένεια',hint:'οικο- = σπίτι'},
+{type:'tf',text:'"ποδόσφαιρο" έχει στη ρίζα τη λέξη "πόδι";',answer:'✅',hint:'ποδ + σφαίρα'},
+]},
+
+{id:'boss',icon:'👑',title:'Τελικό Boss',desc:'Όλα μαζί — Μεγάλη Πρόκληση!',xpReward:50,locked:true,questions:[
+{type:'mc',text:'Ποια πρόταση είναι σωστή;',choices:['Εγώ πηγαίνω στο σχολείο','Εγώ πηγένω στο σχολείο','Εγω πηγαίνω στο σχολείο','Εγώ πηγαίνω στο σχολειο'],answer:'Εγώ πηγαίνω στο σχολείο',hint:'τόνος + κατάληξη'},
+{type:'tf',text:'"Τα λουλούδια ανθίζουν την άνοιξη" — σωστό;',answer:'✅',hint:'γ΄ πληθ. ενεστώτα'},
+{type:'mc',text:'Αόριστος "τρέχω" α΄ ενικό;',choices:['έτρεξα','τρέχω','τρέξα','τρέχαμε'],answer:'έτρεξα',hint:'α΄ ενικό αορίστου'},
+{type:'fill',text:'Συνώνυμο του "όμορφος":',answer:'ωραίος',hint:'ίδια σημασία'},
+{type:'mc',text:'Ποιο τονίζεται σωστά;',choices:['θάλασσα','θαλάσσα','θαλασσά','θαλλασα'],answer:'θάλασσα',hint:'προπαραλήγουσα'},
+{type:'tf',text:'"αγγούρι" γράφεται με δύο γάμα;',answer:'✅',hint:'αγγ-ούρι'},
+{type:'mc',text:'Τι σημαίνει "επίμονος";',choices:['δεν παραιτείται','παραιτείται εύκολα','είναι αργός','είναι γρήγορος'],answer:'δεν παραιτείται',hint:'επι + μονή'},
+{type:'mc',text:'«Εσύ ___ καλά σήμερα»',choices:['φαίνεσαι','φένεσαι','φαίνεσε','φαινεσαι'],answer:'φαίνεσαι',hint:'αι + σαι'},
+{type:'fill',text:'Αντίθετο του "πλούσιος":',answer:'φτωχός',hint:'πλούτος ↔ ...'},
+{type:'mc',text:'Σωστή γραφή;',choices:['ευχαριστώ','ευχαρηστώ','ευχαριστω','ευχαρηστω'],answer:'ευχαριστώ',hint:'ι + τελικό -ώ'},
+{type:'tf',text:'"Υπεράνθρωπος" = υπέρ + άνθρωπος;',answer:'✅',hint:'πρόθεση υπέρ'},
+{type:'mc',text:'«Χθες ___ (κοιμάμαι → αόριστος α΄ εν.)»',choices:['κοιμήθηκα','κοιμόμουν','κοιμάμαι','κοιμήθηκε'],answer:'κοιμήθηκα',hint:'παθητικός αόριστος -θηκα'},
+{type:'fill',text:'Ποια οικογένεια λέξεων; "φωτογραφία, φωτεινός, φωτισμός"',answer:'φως',hint:'φωτ- = φως'},
+{type:'mc',text:'Ποιο γράφεται σωστά;',choices:['οικογένεια','οικογένια','οικογενεία','οικογένεια'],answer:'οικογένεια',hint:'οι-κο-γέ-νει-α'},
+{type:'tf',text:'"τζάκι" γράφεται με τζ;',answer:'✅',hint:'τζ + άκι'},
+{type:'mc',text:'Τι σημαίνει "αδιάφορος";',choices:['δεν νοιάζεται','νοιάζεται πολύ','είναι χαρούμενος','είναι λυπημένος'],answer:'δεν νοιάζεται',hint:'α + διάφορος'},
+{type:'fill',text:'Τόνισε: «ανθρωπος»',answer:'άνθρωπος',hint:'τόνος στο ά'},
+{type:'mc',text:'Συνώνυμο του "δρόμος";',choices:['οδός','πεζοδρόμιο','πλατεία','γέφυρα'],answer:'οδός',hint:'ο-δός'},
+{type:'tf',text:'"φίλος" και "φιλία" ανήκουν στην ίδια οικογένεια;',answer:'✅',hint:'ρίζα: φιλ-'},
+{type:'mc',text:'«Εμείς ___ στο τραπέζι (τρώω → ενεστώτας)»',choices:['τρώμε','τρώγουμε','τρώομε','τρωμε'],answer:'τρώμε',hint:'α΄ πληθ. ανωμάλου'},
+{type:'fill',text:'Αόριστος «λέω» β΄ πληθυντικό:',answer:'είπατε',hint:'λέω → είπατε'},
+{type:'mc',text:'Ποιο τονίζεται σωστά;',choices:['μολύβι','μόλυβι','μολυβί','μολυβι'],answer:'μολύβι',hint:'προπαραλήγουσα'},
+{type:'tf',text:'"παιχνίδι" έχει δίφθογγο "αι";',answer:'✅',hint:'παι-χνί-δι'},
+{type:'mc',text:'Τι σημαίνει "ανιδιοτελής";',choices:['δεν ζητά τίποτα για τον εαυτό','ζητά πολλά','είναι τεμπέλης','αγαπά τα χρήματα'],answer:'δεν ζητά τίποτα για τον εαυτό',hint:'αν + ίδιο + τελής'},
+{type:'fill',text:'Συνώνυμο του "κλαίω":',answer:'δακρύζω',hint:'πέφτουν δάκρυα'},
+{type:'mc',text:'Σωστή γραφή;',choices:['συνεργασία','σινεργασία','συνεργασσία','σύνεργασία'],answer:'συνεργασία',hint:'συν + εργασία'},
+{type:'tf',text:'"ανακαλύπτω" = ανα + καλύπτω;',answer:'✅',hint:'ανα = ξανά'},
+{type:'mc',text:'«Τα παιδιά ___ (παίζω → αόριστος)»',choices:['έπαιξαν','παίξαν','έπαιξε','παιξαν'],answer:'έπαιξαν',hint:'γ΄ πληθ. αορίστου'},
+{type:'fill',text:'Αντίθετο του "σκοτάδι":',answer:'φως',hint:'φω-τεινός'},
+{type:'mc',text:'Ποια ανήκει στην οικογένεια "φως";',choices:['φωτογραφία','σκοτάδι','νύχτα','σκιά'],answer:'φωτογραφία',hint:'φωτο- = φως'},
+{type:'tf',text:'Η αρκούδα και ο λαγοκέφαλος είναι φίλοι;',answer:'❌',hint:'😄 ο λαγοκέφαλος δαγκώνει!'},
+]}
+];
+
+let state={playerName:'',xp:0,streak:0,sectionsCompleted:{},sectionStars:{},currentSection:null,currentQ:0,lives:3,score:0,answered:false,questionOrder:[]};
+function save(){try{localStorage.setItem('oq3',JSON.stringify(state));}catch(e){}}
+function load(){try{const d=localStorage.getItem('oq3');if(d)state={...state,...JSON.parse(d)};}catch(e){}}
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function shuffle(a){const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+function startGame(){
+  const name=document.getElementById('nameInput').value.trim();
+  if(!name){document.getElementById('nameInput').focus();return;}
+  state.playerName=name;save();
+  document.getElementById('miniMascot').style.display='none';
+  showScreen('screenMap');renderMap();
+}
+
+function renderMap(){
+  document.getElementById('mapName').textContent=state.playerName+' 🐻';
+  const maxXP=SECTIONS.reduce((a,s)=>a+s.xpReward,0);
+  const pct=Math.min(100,Math.round(state.xp/maxXP*100));
+  document.getElementById('xpBar').style.width=pct+'%';
+  document.getElementById('xpLabel').textContent=state.xp+' / '+maxXP+' XP';
+  document.getElementById('streakBadge').textContent='🔥 '+state.streak;
+  const done=Object.keys(state.sectionsCompleted).filter(k=>k!=='boss').length;
+  if(done>=7)SECTIONS[9].locked=false;
+  const grid=document.getElementById('sectionsGrid');
+  grid.innerHTML='';
+  SECTIONS.forEach(sec=>{
+    const stars=state.sectionStars[sec.id]||0;
+    const starsStr='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+    const card=document.createElement('div');
+    card.className='section-card'+(sec.locked?' locked':'')+(state.sectionsCompleted[sec.id]?' completed':'');
+    card.innerHTML=`<div class="section-icon">${sec.icon}</div><div class="section-info"><h3>${sec.locked?'🔒 ':''}${sec.title}</h3><p>${sec.desc}</p></div><div class="section-stars">${starsStr}</div>`;
+    if(!sec.locked)card.onclick=()=>startSection(sec.id);
+    grid.appendChild(card);
+  });
+}
+
+function startSection(id){
+  state.currentSection=id;state.currentQ=0;state.lives=3;state.score=0;state.answered=false;
+  const sec=SECTIONS.find(s=>s.id===id);
+  state.questionOrder=shuffle([...Array(sec.questions.length).keys()]);
+  document.getElementById('miniMascot').style.display='block';
+  document.getElementById('miniMascot').textContent='🐻';
+  document.getElementById('pufferOverlay').classList.remove('show');
+  showScreen('screenGame');renderQuestion();
+}
+
+function renderQuestion(){
+  const sec=SECTIONS.find(s=>s.id===state.currentSection);
+  const qi=state.questionOrder[state.currentQ];
+  const q=sec.questions[qi];
+  const total=sec.questions.length;
+  state.answered=false;
+  document.getElementById('progressLabel').textContent=`Ερώτηση ${state.currentQ+1}/${total}`;
+  document.getElementById('progressFill').style.width=(state.currentQ/total*100)+'%';
+  document.getElementById('livesDisplay').textContent='❤️'.repeat(state.lives)+'🖤'.repeat(3-state.lives);
+  const typeLabels={mc:'ΕΠΙΛΟΓΗ',fill:'ΓΡΑΨΕ',drag:'ΔΙΑΛΕΞΕ',tf:'ΣΩΣΤΟ ή ΛΑΘΟΣ'};
+  document.getElementById('qTypeLabel').textContent=typeLabels[q.type];
+  document.getElementById('qText').textContent=q.text;
+  const hintEl=document.getElementById('qHint');
+  if(q.hint){hintEl.textContent='💡 '+q.hint;hintEl.style.display='block';}
+  else hintEl.style.display='none';
+  const body=document.getElementById('qBody');
+  body.innerHTML='';
+
+  if(q.type==='mc'){
+    const div=document.createElement('div');div.className='choices';
+    shuffle(q.choices).forEach(ch=>{
+      const btn=document.createElement('button');btn.className='choice-btn';btn.textContent=ch;
+      btn.onclick=()=>answerMC(ch,q.answer,btn,div);div.appendChild(btn);
+    });
+    body.appendChild(div);
+  }
+  if(q.type==='tf'){
+    const wrap=document.createElement('div');wrap.className='tf-wrap';
+    ['✅','❌'].forEach(opt=>{
+      const btn=document.createElement('button');btn.className='tf-btn';btn.textContent=opt;
+      btn.onclick=()=>answerTF(opt,q.answer,btn,wrap);wrap.appendChild(btn);
+    });
+    body.appendChild(wrap);
+  }
+  if(q.type==='fill'){
+    const wrap=document.createElement('div');wrap.className='fill-wrap';
+    const inp=document.createElement('input');
+    inp.className='fill-input';inp.id='fillInput';inp.placeholder='Γράψε εδώ...';
+    inp.autocomplete='off';inp.autocorrect='off';inp.autocapitalize='off';inp.spellcheck=false;
+    inp.onkeydown=e=>{if(e.key==='Enter')submitFill(q.answer,inp);};
+    const btn=document.createElement('button');btn.className='submit-btn';btn.textContent='✓';
+    btn.onclick=()=>submitFill(q.answer,inp);
+    wrap.appendChild(inp);wrap.appendChild(btn);body.appendChild(wrap);
+    setTimeout(()=>inp.focus(),100);
+  }
+  if(q.type==='drag'){
+    const sentDiv=document.createElement('div');sentDiv.className='drag-sentence';
+    sentDiv.innerHTML=q.sentence.replace('____','<span class="drop-zone" id="dropZone">____</span>');
+    body.appendChild(sentDiv);
+    const optsDiv=document.createElement('div');optsDiv.className='drag-options';
+    shuffle([...new Set(q.options)]).forEach(opt=>{
+      const chip=document.createElement('button');chip.className='drag-chip';chip.textContent=opt;
+      chip.onclick=()=>selectDrag(opt,q.answer,chip);optsDiv.appendChild(chip);
+    });
+    body.appendChild(optsDiv);
+  }
+  document.getElementById('feedbackBanner').className='feedback-banner';
+  document.getElementById('nextBtn').className='next-btn';
+}
+
+function answerMC(chosen,correct,btn,div){
+  if(state.answered)return;state.answered=true;
+  div.querySelectorAll('.choice-btn').forEach(b=>b.classList.add('disabled'));
+  if(chosen===correct){btn.classList.add('correct');onCorrect();}
+  else{btn.classList.add('wrong');div.querySelectorAll('.choice-btn').forEach(b=>{if(b.textContent===correct)b.classList.add('correct');});onWrong(correct);}
+}
+function answerTF(chosen,correct,btn,wrap){
+  if(state.answered)return;state.answered=true;
+  wrap.querySelectorAll('.tf-btn').forEach(b=>b.classList.add('disabled'));
+  if(chosen===correct){btn.classList.add('correct');onCorrect();}
+  else{btn.classList.add('wrong');wrap.querySelectorAll('.tf-btn').forEach(b=>{if(b.textContent===correct)b.classList.add('correct');});onWrong(correct==='✅'?'Σωστό':'Λάθος');}
+}
+function submitFill(correct,inp){
+  if(state.answered)return;state.answered=true;inp.disabled=true;
+  const val=inp.value.trim().toLowerCase().normalize('NFC').replace(/\s+/g,'');
+  const ans=correct.trim().toLowerCase().normalize('NFC').replace(/\s+/g,'');
+  const ok=val===ans||(val.length>=2&&(ans.includes(val)||val.includes(ans)));
+  if(ok){inp.classList.add('correct');onCorrect();}
+  else{inp.classList.add('wrong');onWrong(correct);}
+}
+function selectDrag(opt,correct,chip){
+  if(state.answered)return;state.answered=true;
+  document.querySelectorAll('.drag-chip').forEach(c=>c.classList.add('used'));
+  const zone=document.getElementById('dropZone');
+  zone.textContent=opt;zone.className='drop-zone filled';
+  setTimeout(()=>{if(opt===correct){zone.className='drop-zone filled correct';onCorrect();}else{zone.className='drop-zone filled wrong';onWrong(correct);}},300);
+}
+function onCorrect(){state.score++;state.streak++;showFeedback(true);bearHappy();if(state.streak%3===0)confetti();}
+function onWrong(correct){state.lives--;state.streak=0;showFeedback(false,correct);bearOuch();if(state.lives<=0){setTimeout(()=>showResults(),1800);return;}}
+function showFeedback(ok,correctAns){
+  const el=document.getElementById('feedbackBanner');
+  if(ok){el.textContent=['✅ Σωστό! Μπράβο!','🎉 Τέλεια!','⭐ Άριστα!','🔥 Συνέχισε έτσι!'][Math.floor(Math.random()*4)];el.className='feedback-banner show correct';}
+  else{el.textContent=`❌ Λάθος! Σωστό: «${correctAns}»`;el.className='feedback-banner show wrong';}
+  if(state.lives>0)document.getElementById('nextBtn').className='next-btn show';
+}
+function nextQuestion(){state.currentQ++;const sec=SECTIONS.find(s=>s.id===state.currentSection);if(state.currentQ>=sec.questions.length)showResults();else renderQuestion();}
+function showResults(){
+  const sec=SECTIONS.find(s=>s.id===state.currentSection);
+  const total=sec.questions.length;const pct=state.score/total;
+  const stars=pct>=0.9?3:pct>=0.6?2:1;
+  state.xp+=Math.round(sec.xpReward*pct);
+  state.sectionsCompleted[state.currentSection]=true;
+  if(!state.sectionStars[state.currentSection]||state.sectionStars[state.currentSection]<stars)state.sectionStars[state.currentSection]=stars;
+  save();
+  document.getElementById('resultScore').textContent=`${state.score}/${total}`;
+  document.getElementById('resultStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  const titles=['Συνέχισε!','Καλή δουλειά!','Εκπληκτικό!'];
+  const msgs=['Η εξάσκηση σε κάνει καλύτερη! 💪','Πολύ καλά τα πήγες! 🌟','Τέλεια! Είσαι πρωταθλήτρια! 🏆'];
+  document.getElementById('resultTitle').textContent=titles[stars-1];
+  document.getElementById('resultMsg').textContent=msgs[stars-1];
+  document.getElementById('miniMascot').style.display='none';
+  document.getElementById('pufferOverlay').classList.remove('show');
+  if(stars===3)setTimeout(confetti,300);
+  showScreen('screenResults');
+}
+function retrySection(){startSection(state.currentSection);}
+function goToMap(){document.getElementById('miniMascot').style.display='none';document.getElementById('pufferOverlay').classList.remove('show');showScreen('screenMap');renderMap();}
+function bearHappy(){const m=document.getElementById('miniMascot');m.textContent='🐻';m.classList.remove('happy','ouch');void m.offsetWidth;m.classList.add('happy');document.getElementById('pufferOverlay').classList.remove('show');}
+function bearOuch(){const m=document.getElementById('miniMascot');m.textContent='🐻';m.classList.remove('happy','ouch');void m.offsetWidth;m.classList.add('ouch');document.getElementById('pufferOverlay').classList.add('show');setTimeout(()=>document.getElementById('pufferOverlay').classList.remove('show'),1800);}
+function confetti(){const wrap=document.getElementById('confetti');const colors=['#6C63FF','#FFD166','#06D6A0','#FF6B6B','#A89CFF'];for(let i=0;i<35;i++){const dot=document.createElement('div');dot.className='dot';dot.style.left=Math.random()*100+'vw';dot.style.top='-10px';dot.style.background=colors[Math.floor(Math.random()*colors.length)];dot.style.animationDelay=(Math.random()*0.6)+'s';dot.style.width=dot.style.height=(8+Math.random()*8)+'px';wrap.appendChild(dot);setTimeout(()=>dot.remove(),2000);}}
+load();
+if(state.playerName)document.getElementById('nameInput').value=state.playerName;
+</script>
+</body>
+</html>
