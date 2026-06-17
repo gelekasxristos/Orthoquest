@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Ορθογραφία Adventure</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap');
+
+  :root {
+    --sky: #6C63FF;
+    --sky-light: #A89CFF;
+    --sun: #FFD166;
+    --coral: #FF6B6B;
+    --mint: #06D6A0;
+    --cloud: #FFF8F0;
+    --dark: #2D2D44;
+    --card: #FFFFFF;
+    --shadow: 0 4px 20px rgba(108,99,255,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(160deg, #6C63FF 0%, #A89CFF 50%, #FFD166 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .screen {
+    display: none;
+    width: 100%;
+    max-width: 480px;
+    animation: fadeIn 0.4s ease;
+  }
+  .screen.active { display: block; }
+
+  @keyframes fadeIn { from { opacity:0; transform:translateY(16px);} to { opacity:1; transform:translateY(0);} }
+
+  /* ===== WELCOME ===== */
+  .welcome-card {
+    background: var(--card);
+    border-radius: 32px;
+    padding: 40px 28px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .welcome-card h1 {
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--sky);
+    margin-bottom: 4px;
+  }
+  .welcome-card p.subtitle {
+    color: #888;
+    font-size: 0.95rem;
+    margin-bottom: 28px;
+  }
+
+  .mascot-area {
+    position: relative;
+    height: 140px;
+    margin: 16px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bear { font-size: 90px; display:inline-block; transition: transform 0.3s; }
+  .puffer {
+    font-size: 52px;
+    position: absolute;
+    right: 60px;
+    bottom: 0;
+    opacity: 0;
+    transform: translateX(40px);
+    transition: all 0.5s cubic-bezier(.34,1.56,.64,1);
+  }
+  .puffer.bite {
+    opacity: 1;
+    transform: translateX(0) rotate(-15deg);
+  }
+  .bear.happy { animation: bounce 0.5s ease; }
+  .bear.ouch { animation: shake 0.5s ease; }
+
+  @keyframes bounce {
+    0%,100% { transform:scale(1); }
+    40% { transform:scale(1.2) rotate(-5deg); }
+    70% { transform:scale(0.95) rotate(3deg); }
+  }
+  @keyframes shake {
+    0%,100% { transform:translateX(0); }
+    20% { transform:translateX(-8px) rotate(-5deg); }
+    40% { transform:translateX(8px) rotate(5deg); }
+    60% { transform:translateX(-6px); }
+    80% { transform:translateX(6px); }
+  }
+
+  .name-input {
+    width: 100%;
+    padding: 14px 20px;
+    border: 3px solid #e0e0ff;
+    border-radius: 16px;
+    font-size: 1.1rem;
+    font-family: 'Nunito', sans-serif;
+    color: var(--dark);
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 16px;
+  }
+  .name-input:focus { border-color: var(--sky); }
+
+  .btn {
+    display: inline-block;
+    padding: 14px 32px;
+    border-radius: 50px;
+    border: none;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    text-decoration: none;
+  }
+  .btn:active { transform: scale(0.95); }
+  .btn-primary {
+    background: var(--sky);
+    color: white;
+    box-shadow: 0 4px 16px rgba(108,99,255,0.4);
+    width: 100%;
+  }
+  .btn-primary:hover { box-shadow: 0 6px 20px rgba(108,99,255,0.5); }
+  .btn-secondary {
+    background: var(--cloud);
+    color: var(--dark);
+    width: 100%;
+  }
+
+  /* ===== MAP ===== */
+  .map-header {
+    background: white;
+    border-radius: 24px;
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: var(--shadow);
+  }
+  .map-bear { font-size: 48px; }
+  .map-info h2 { font-size: 1.1rem; font-weight: 900; color: var(--dark); }
+  .xp-bar-wrap { background: #eee; border-radius: 50px; height: 10px; margin-top: 6px; overflow:hidden; }
+  .xp-bar { height: 100%; background: linear-gradient(90deg, var(--sky), var(--mint)); border-radius: 50px; transition: width 0.6s ease; }
+  .xp-label { font-size: 0.75rem; color: #888; margin-top: 3px; }
+
+  .streak-badge {
+    margin-left: auto;
+    background: var(--sun);
+    border-radius: 50px;
+    padding: 6px 14px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--dark);
+    white-space: nowrap;
+  }
+
+  .sections-grid {
+    display: grid;
+    gap: 12px;
+  }
+
+  .section-card {
+    background: white;
+    border-radius: 20px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 3px solid transparent;
+  }
+  .section-card:active { transform: scale(0.97); }
+  .section-card.locked { opacity: 0.5; cursor: not-allowed; }
+  .section-card.completed { border-color: var(--mint); }
+
+  .section-icon { font-size: 36px; }
+  .section-info h3 { font-size: 1rem; font-weight: 800; color: var(--dark); }
+  .section-info p { font-size: 0.8rem; color: #888; margin-top: 2px; }
+  .section-stars { margin-left: auto; font-size: 1.2rem; letter-spacing: 2px; }
+
+  /* ===== GAME ===== */
+  .game-header {
+    background: white;
+    border-radius: 20px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--shadow);
+  }
+  .back-btn {
+    background: #f0f0ff;
+    border: none;
+    border-radius: 12px;
+    width: 36px; height: 36px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .progress-wrap { flex: 1; }
+  .progress-label { font-size: 0.75rem; color: #888; margin-bottom: 4px; }
+  .progress-bar { background: #eee; border-radius: 50px; height: 8px; overflow:hidden; }
+  .progress-fill { height:100%; background: var(--sky); border-radius:50px; transition: width 0.4s; }
+  .lives { font-size: 1.3rem; letter-spacing: 2px; }
+
+  .question-card {
+    background: white;
+    border-radius: 24px;
+    padding: 28px 24px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+  .q-type-label {
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--sky-light);
+    margin-bottom: 10px;
+  }
+  .q-text {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--dark);
+    line-height: 1.5;
+    margin-bottom: 20px;
+  }
+  .q-hint {
+    font-size: 0.85rem;
+    color: #888;
+    margin-bottom: 16px;
+    font-style: italic;
+  }
+
+  /* Multiple choice */
+  .choices { display: grid; gap: 10px; }
+  .choice-btn {
+    padding: 14px 18px;
+    border: 3px solid #e8e8f0;
+    border-radius: 16px;
+    background: white;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--dark);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+  }
+  .choice-btn:active { transform: scale(0.97); }
+  .choice-btn.correct { background: #e8fff5; border-color: var(--mint); color: #00a878; }
+  .choice-btn.wrong { background: #fff0f0; border-color: var(--coral); color: var(--coral); }
+  .choice-btn.disabled { pointer-events: none; }
+
+  /* Fill blank */
+  .fill-wrap { display:flex; gap:10px; }
+  .fill-input {
+    flex:1;
+    padding: 14px 18px;
+    border: 3px solid #e8e8f0;
+    border-radius: 16px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--dark);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .fill-input:focus { border-color: var(--sky); }
+  .fill-input.correct { border-color: var(--mint); background: #e8fff5; }
+  .fill-input.wrong { border-color: var(--coral); background: #fff0f0; }
+  .submit-btn {
+    background: var(--sky);
+    color: white;
+    border: none;
+    border-radius: 16px;
+    padding: 14px 20px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .submit-btn:active { transform: scale(0.95); }
+
+  /* Drag drop */
+  .drag-sentence {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--dark);
+    margin-bottom: 16px;
+    line-height: 1.8;
+  }
+  .drop-zone {
+    display: inline-block;
+    min-width: 80px;
+    border-bottom: 3px dashed var(--sky);
+    padding: 2px 8px;
+    margin: 0 4px;
+    text-align: center;
+    font-weight: 800;
+    color: var(--sky);
+    transition: all 0.2s;
+    vertical-align: middle;
+  }
+  .drop-zone.filled { border-bottom-style: solid; background: #f0f0ff; border-radius: 8px; }
+  .drop-zone.correct { border-color: var(--mint); background: #e8fff5; color: #00a878; }
+  .drop-zone.wrong { border-color: var(--coral); background: #fff0f0; color: var(--coral); }
+
+  .drag-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .drag-chip {
+    background: #f0f0ff;
+    border: 2px solid #d0d0ff;
+    border-radius: 50px;
+    padding: 8px 18px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--sky);
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .drag-chip:active { transform: scale(0.95); background: var(--sky); color: white; }
+  .drag-chip.used { opacity: 0.3; pointer-events: none; }
+
+  /* Feedback */
+  .feedback-banner {
+    border-radius: 16px;
+    padding: 14px 18px;
+    font-weight: 800;
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+    display: none;
+  }
+  .feedback-banner.show { display: block; }
+  .feedback-banner.correct { background: #e8fff5; color: #00a878; }
+  .feedback-banner.wrong { background: #fff0f0; color: var(--coral); }
+
+  .next-btn {
+    background: var(--sky);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 14px 32px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    width: 100%;
+    display: none;
+    transition: transform 0.15s;
+    margin-top: 6px;
+  }
+  .next-btn.show { display: block; }
+  .next-btn:active { transform: scale(0.95); }
+
+  /* ===== RESULTS ===== */
+  .results-card {
+    background: white;
+    border-radius: 32px;
+    padding: 36px 28px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .results-card h2 { font-size: 1.8rem; font-weight: 900; color: var(--dark); margin: 12px 0 4px; }
+  .results-card p { color: #888; font-size: 0.95rem; margin-bottom: 20px; }
+  .score-circle {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--sky), var(--mint));
+    display: flex; align-items:center; justify-content:center;
+    margin: 0 auto 20px;
+    flex-direction: column;
+  }
+  .score-num { font-size: 2rem; font-weight: 900; color: white; }
+  .score-sub { font-size: 0.7rem; color: rgba(255,255,255,0.85); font-weight: 700; }
+  .stars-row { font-size: 2.5rem; margin: 8px 0 20px; letter-spacing: 6px; }
+
+  .results-btns { display: grid; gap: 10px; }
+
+  /* Mini mascot in game */
+  .mini-mascot {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    font-size: 48px;
+    transition: all 0.3s;
+    z-index: 100;
+    pointer-events: none;
+  }
+  .puffer-overlay {
+    position: fixed;
+    bottom: 20px;
+    right: 72px;
+    font-size: 36px;
+    opacity: 0;
+    transform: translateX(30px);
+    transition: all 0.5s cubic-bezier(.34,1.56,.64,1);
+    z-index: 100;
+    pointer-events: none;
+  }
+  .puffer-overlay.show {
+    opacity: 1;
+    transform: translateX(0) rotate(-20deg);
+  }
+
+  /* Confetti dots */
+  .confetti-wrap {
+    position: fixed; top:0; left:0; width:100%; height:100%;
+    pointer-events: none; z-index: 200; overflow:hidden;
+  }
+  .dot {
+    position: absolute;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    animation: fall 1.2s ease-out forwards;
+  }
+  @keyframes fall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity:1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity:0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Confetti container -->
+<div class="confetti-wrap" id="confetti"></div>
+
+<!-- Mini mascot (visible during game) -->
+<div class="mini-mascot" id="miniMascot" style="display:none">🐻</div>
+<div class="puffer-overlay" id="pufferOverlay">🐡</div>
+
+<!-- ===== SCREEN: WELCOME ===== -->
+<div class="screen active" id="screenWelcome">
+  <div class="welcome-card">
+    <h1>🎯 Ορθο-Quest</h1>
+    <p class="subtitle">Το παιχνίδι ορθογραφίας του καλοκαιριού!</p>
+    <div class="mascot-area">
+      <span class="bear" id="welcomeBear">🐻</span>
+      <span class="puffer" id="welcomePuffer">🐡</span>
+    </div>
+    <input class="name-input" id="nameInput" type="text" placeholder="Γράψε το όνομά σου..." maxlength="20">
+    <button class="btn btn-primary" onclick="startGame()">Ας παίξουμε! 🚀</button>
+  </div>
+</div>
+
+<!-- ===== SCREEN: MAP ===== -->
+<div class="screen" id="screenMap">
+  <div class="map-header">
+    <div class="map-bear">🐻</div>
+    <div class="map-info">
+      <h2 id="mapName">Ηρωίδα</h2>
+      <div class="xp-bar-wrap"><div class="xp-bar" id="xpBar" style="width:0%"></div></div>
+      <div class="xp-label" id="xpLabel">0 / 100 XP</div>
+    </div>
+    <div class="streak-badge" id="streakBadge">🔥 0</div>
+  </div>
+  <div class="sections-grid" id="sectionsGrid"></div>
+</div>
+
+<!-- ===== SCREEN: GAME ===== -->
+<div class="screen" id="screenGame">
+  <div class="game-header">
+    <button class="back-btn" onclick="goToMap()">←</button>
+    <div class="progress-wrap">
+      <div class="progress-label" id="progressLabel">Ερώτηση 1 / 8</div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div class="lives" id="livesDisplay">❤️❤️❤️</div>
+  </div>
+  <div class="question-card" id="questionCard">
+    <div class="q-type-label" id="qTypeLabel">ΕΠΙΛΟΓΗ</div>
+    <div class="q-text" id="qText"></div>
+    <div class="q-hint" id="qHint" style="display:none"></div>
+    <div id="qBody"></div>
+  </div>
+  <div class="feedback-banner" id="feedbackBanner"></div>
+  <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Επόμενο ➜</button>
+</div>
+
+<!-- ===== SCREEN: RESULTS ===== -->
+<div class="screen" id="screenResults">
+  <div class="results-card">
+    <div class="score-circle">
+      <div class="score-num" id="resultScore">0</div>
+      <div class="score-sub">ΣΩΣΤΑ</div>
+    </div>
+    <div class="stars-row" id="resultStars">⭐⭐⭐</div>
+    <h2 id="resultTitle">Μπράβο!</h2>
+    <p id="resultMsg">Πήγες υπέροχα!</p>
+    <div class="results-btns">
+      <button class="btn btn-primary" onclick="retrySection()">🔄 Ξανά!</button>
+      <button class="btn btn-secondary" onclick="goToMap()">🗺️ Χάρτης</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+const SECTIONS = [
+  {
+    id: 'difthoggi',
+    icon: '🔤',
+    title: 'Δίφθογγοι',
+    desc: 'οι / ει / αι / υι',
+    xpReward: 20,
+    questions: [
+      { type:'mc', text:'Ποια είναι η σωστή γραφή;', word:'Ήθελε να ___ στο σχολείο', choices:['πάι','πάει','πάη','παει'], answer:'πάει', hint:'Ρήμα «πάω» - γ΄ ενικό' },
+      { type:'fill', text:'Συμπλήρωσε: «Η ___ μου έχει κίτρινο χρώμα»', blank:'γάτα μ__', answer:'ου', hint:'Γενική αντωνυμία «μου»' },
+      { type:'mc', text:'Ποιο γράφεται σωστά;', word:'', choices:['αλεπού','αλεπόυ','αλέπου','αλεπου'], answer:'αλεπού', hint:'Το ου στο τέλος παίρνει τόνο ως δίφθογγος' },
+      { type:'drag', text:'Συμπλήρωσε το κενό στη φράση:', sentence:'Το παιδί ____ στο πάρκο.', options:['έπεξε','έπαιξε','έπαιξε','έπεξε'], answer:'έπαιξε', hint:'«αι» ή «ε»;' },
+      { type:'fill', text:'Γράψε σωστά: «Ήρθαν ___ φίλ___ μου»', blank:'___ / ___', answer:'οι/oi', hint:'Πληθυντικός αρσενικός' },
+      { type:'mc', text:'Ποια λέξη έχει δίφθογγο «ει»;', word:'', choices:['εικόνα','ακόμα','αρκούδα','γιατρός'], answer:'εικόνα', hint:'Ψάξε το «ει» στην αρχή' },
+      { type:'fill', text:'Γράψε τη σωστή κατάληξη: «Τα παιδιά παίζ___»', blank:'παίζ___', answer:'ουν', hint:'γ΄ πληθυντικό, ενεστώτας' },
+      { type:'mc', text:'«Η θεία μου έφτιαξε ___ για εμάς»', word:'', choices:['φαί','φαη','φαγί','φαΐ'], answer:'φαΐ', hint:'Ουδέτερο με διαλυτικά' },
+    ]
+  },
+  {
+    id: 'rimata',
+    icon: '✍️',
+    title: 'Ρηματικές Καταλήξεις',
+    desc: '-ώ / -ούν / -ει / -ης',
+    xpReward: 25,
+    questions: [
+      { type:'mc', text:'«Εγώ ___ στο σχολείο»', word:'', choices:['πηγαίνο','πηγαίνω','πηγένω','πηγαινω'], answer:'πηγαίνω', hint:'α΄ ενικό - κατάληξη -ω' },
+      { type:'fill', text:'Συμπλήρωσε: «Αυτός τρέχ___»', blank:'τρέχ___', answer:'ει', hint:'γ΄ ενικό ενεστώτα' },
+      { type:'drag', text:'Διάλεξε σωστή κατάληξη:', sentence:'Εσύ γράφ____ πολύ ωραία.', options:['-εις','-ει','-ω','-ουν'], answer:'-εις', hint:'β΄ ενικό' },
+      { type:'mc', text:'«Αυτοί ___ τηλεόραση»', word:'', choices:['βλέπουν','βλέπον','βλέπωνε','βλέπουνε'], answer:'βλέπουν', hint:'γ΄ πληθυντικό, -ουν' },
+      { type:'fill', text:'Γράψε: «Εμείς τρώ___»', blank:'τρώ___', answer:'με', hint:'α΄ πληθυντικό ενεστώτα' },
+      { type:'mc', text:'Ποιο είναι σωστό;', word:'"___ στο δωμάτιο;"', choices:['Μένεις','Μένης','Μένεης','Μένεισ'], answer:'Μένεις', hint:'β΄ ενικό -εις' },
+      { type:'drag', text:'Επίλεξε κατάληξη:', sentence:'Η Ελένη διαβάζ____ κάθε βράδυ.', options:['-ει','-ουν','-ω','-εις'], answer:'-ει', hint:'γ΄ ενικό' },
+      { type:'fill', text:'Τελείωσε τη λέξη: «Εσείς γελά___»', blank:'γελά___', answer:'τε', hint:'β΄ πληθυντικό -τε' },
+    ]
+  },
+  {
+    id: 'dipla',
+    icon: '🔁',
+    title: 'Διπλά Σύμφωνα',
+    desc: 'γγ / μπ / ντ / γκ',
+    xpReward: 25,
+    questions: [
+      { type:'mc', text:'Ποιο γράφεται σωστά;', word:'', choices:['αγγούρι','αγκούρι','αγούρι','αγκuρι'], answer:'αγγούρι', hint:'Δύο γάμα μαζί = γγ' },
+      { type:'fill', text:'Συμπλήρωσε: «Παίζω στη ___άλα»', blank:'___άλα', answer:'μπ', hint:'Αγγλικά ball = ___άλα' },
+      { type:'mc', text:'«Ο ___ είναι ψηλός»', word:'', choices:['ανθρωπος','άνθρωπος','ανθρωπoς','Ανθρωπος'], answer:'άνθρωπος', hint:'Τονισμός + ορθογραφία' },
+      { type:'drag', text:'Ποια σύμπλεξη συμφώνων χρειάζεται;', sentence:'Η ___ρόπια χωράει πολλά.', options:['τσά','τσ','ντσ','νδ'], answer:'τσ', hint:'Πλαστικό δοχείο' },
+      { type:'mc', text:'Σωστή γραφή;', word:'', choices:['αγκαλιά','αγκαλλιά','αγκάλια','αγκαλια'], answer:'αγκαλιά', hint:'γκ + τόνος στο α' },
+      { type:'fill', text:'Γράψε: «Το φα___ί»', blank:'φα___ί', answer:'ντα', hint:'Γλυκό κίτρινο φρούτο' },
+      { type:'mc', text:'Ποιο είναι λάθος;', word:'', choices:['αντίο','αντιο','μπαλόνι','ντόμινο'], answer:'αντιο', hint:'Λείπει ο τόνος!' },
+      { type:'fill', text:'Γράψε: «Πήγα στο σού___ρ»', blank:'σού___ρ', answer:'περ', hint:'Μεγάλο κατάστημα' },
+    ]
+  },
+  {
+    id: 'pagides',
+    icon: '⚠️',
+    title: 'Παγίδες & Ομόηχα',
+    desc: 'ο/ω, η/ι/υ, ε/αι',
+    xpReward: 30,
+    questions: [
+      { type:'mc', text:'«Η ___ βγαίνει το βράδυ»', word:'', choices:['σελήνη','σελίνη','σελυνη','Σελήνη'], answer:'σελήνη', hint:'η-ι-υ... ποιο;' },
+      { type:'fill', text:'«Κάθε ___ η ώρα»', blank:'___ η ώρα', answer:'μέρα', hint:'Το αντίθετο της νύχτας' },
+      { type:'mc', text:'Ποιο είναι ομόηχο ζεύγος με διαφορετική σημασία;', word:'', choices:['ήλιος-ήλιος','ήλιος-ίλιος','γάτα-κάτα','πέτρα-φέτρα'], answer:'ήλιος-ίλιος', hint:'Ένα είναι άστρο, ένα είναι στρατιωτικός όρος' },
+      { type:'drag', text:'Επέλεξε το σωστό:', sentence:'Σήμερα ____ πολύ ζέστη.', options:['έχη','έχει','εχει','έχεη'], answer:'έχει', hint:'γ΄ ενικό ρήματος «έχω»' },
+      { type:'mc', text:'«___ ωραία η μέρα!»', word:'', choices:['Τη','Τι','Τη ','τι'], answer:'Τι', hint:'Επιφώνημα θαυμασμού' },
+      { type:'fill', text:'«Η μαμά ___ στον κήπο»', blank:'___ στον κήπο', answer:'είναι', hint:'Ρήμα «είμαι» γ΄ ενικό' },
+      { type:'mc', text:'Ποιο ζεύγος είναι ομόηχο;', word:'', choices:['έλα-ελά','ελιά-Ηλίας','πάμε-πάνε','γεια-γεια'], answer:'ελιά-Ηλίας', hint:'Δέντρο και κύριο όνομα' },
+      { type:'fill', text:'Γράψε σωστά: «Το ___ έχει φτερά»', blank:'___ έχει φτερά', answer:'πουλί', hint:'Ζώο που πετά' },
+    ]
+  },
+  {
+    id: 'synthetes',
+    icon: '🧩',
+    title: 'Σύνθετες Λέξεις',
+    desc: 'Πρόθεση + λέξη',
+    xpReward: 30,
+    questions: [
+      { type:'mc', text:'«Το ___ στέκεται μπροστά»', word:'', choices:['αντρεπικό','αντεπίθεση','αντεπικό','αντί-επικό'], answer:'αντεπίθεση', hint:'αντί + επίθεση' },
+      { type:'fill', text:'Σύνθεσε: «κακό» + «καιρία»', blank:'___καιρία', answer:'ευ', hint:'Εναντίον του κακού = ___' },
+      { type:'mc', text:'Σωστή γραφή σύνθετης λέξης;', word:'', choices:['συνεργασία','σινεργασία','συνεργασσία','σύνεργασία'], answer:'συνεργασία', hint:'συν + εργασία' },
+      { type:'drag', text:'Ποιο πρόθεμα χρειάζεται;', sentence:'___κοπός σημαίνει αυτός που βλέπει μακριά.', options:['Τηλε','Τήλε','Τελη','Τηλη'], answer:'Τηλε', hint:'Τηλεόραση, τηλέφωνο...' },
+      { type:'mc', text:'«Μεταφέρω» σημαίνει;', word:'', choices:['φέρω πέρα','φέρω μετά','φέρω ξανά','φέρω εδώ'], answer:'φέρω πέρα', hint:'μετα = πέρα, πέραν' },
+      { type:'fill', text:'Γράψε: «___ποίηση» = να κάνεις κάτι απλό', blank:'___ποίηση', answer:'απλο', hint:'Αντίθετο της πολυπλοκότητας' },
+      { type:'mc', text:'Ποια γράφεται λάθος;', word:'', choices:['υπεράνθρωπος','υπογραμμίζω','αντικαθιστώ','κατασκεύαζω'], answer:'κατασκεύαζω', hint:'Μήπως κάτι λείπει;' },
+      { type:'fill', text:'Σύνθεσε: «εκτός» + «γή» (ζω εκτός γης)', blank:'___γήινος', answer:'εξω', hint:'εξω + γη = ___γήινος' },
+    ]
+  },
+  {
+    id: 'boss',
+    icon: '👑',
+    title: 'Τελικό Boss',
+    desc: 'Όλα μαζί!',
+    xpReward: 50,
+    locked: true,
+    questions: [
+      { type:'mc', text:'«Τα παιδιά ___ στο πάρκο»', word:'', choices:['τρέχανε','έτρεξαν','τρέξαν','τρέχαν'], answer:'έτρεξαν', hint:'Αόριστος, γ΄ πληθυντικό' },
+      { type:'fill', text:'Γράψε: «Η ___ του ουρανού είναι μπλε»', blank:'___ του ουρανού', answer:'χρώμα', hint:'Τι έχει ο ουρανός;' },
+      { type:'drag', text:'Επίλεξε:',sentence:'Τα λουλούδια ____ την άνοιξη.',options:['ανθίζουν','ανθίζον','ανθίζωνε','ανθίζανε'],answer:'ανθίζουν',hint:'γ΄ πληθυντικό ενεστώτα'},
+      { type:'mc', text:'Ποια πρόταση είναι σωστή;', word:'', choices:['Εγώ πηγένω στο σχολείο','Εγώ πηγαίνω στο σχολείο','Εγώ πηγένω σχολείο','Εγώ πηγαινω στο σχολείο'], answer:'Εγώ πηγαίνω στο σχολείο', hint:'Πρόσεξε τη ρίζα και την κατάληξη' },
+      { type:'fill', text:'Γράψε: «Είδα μια όμορφη ___»', blank:'μια όμορφη ___', answer:'αλεπού', hint:'Πονηρό ζώο' },
+      { type:'mc', text:'Σωστή γραφή;', word:'', choices:['αγγούρι','αγκούρι','αγούρι','αγγουρί'], answer:'αγγούρι', hint:'Διπλό γγ' },
+      { type:'drag', text:'Επίλεξε:',sentence:'Εσύ μιλά____ πάρα πολύ!',options:['-ς','-εις','-ει','-τε'],answer:'-ς',hint:'β΄ ενικό συνηρημένου ρήματος'},
+      { type:'fill', text:'Τελευταία! «Η αρκούδα και ο ___»', blank:'ο ___', answer:'λαγοκέφαλος', hint:'😄 Ξέρεις εσύ...' },
+    ]
+  }
+];
+
+// ===================== STATE =====================
+let state = {
+  playerName: '',
+  xp: 0,
+  streak: 0,
+  sectionsCompleted: {},
+  sectionStars: {},
+  currentSection: null,
+  currentQ: 0,
+  lives: 3,
+  score: 0,
+  answered: false,
+  selectedDrag: null,
+};
+
+function save() {
+  localStorage.setItem('orthoquest', JSON.stringify(state));
+}
+function load() {
+  const d = localStorage.getItem('orthoquest');
+  if (d) state = { ...state, ...JSON.parse(d) };
+}
+
+// ===================== SCREENS =====================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame() {
+  const name = document.getElementById('nameInput').value.trim();
+  if (!name) { document.getElementById('nameInput').focus(); return; }
+  state.playerName = name;
+  save();
+  document.getElementById('miniMascot').style.display = 'none';
+  showScreen('screenMap');
+  renderMap();
+}
+
+// ===================== MAP =====================
+function renderMap() {
+  document.getElementById('mapName').textContent = state.playerName + ' 🐻';
+  const maxXP = SECTIONS.reduce((a,s) => a + s.xpReward, 0);
+  const pct = Math.min(100, Math.round(state.xp / maxXP * 100));
+  document.getElementById('xpBar').style.width = pct + '%';
+  document.getElementById('xpLabel').textContent = state.xp + ' / ' + maxXP + ' XP';
+  document.getElementById('streakBadge').textContent = '🔥 ' + state.streak;
+
+  // Unlock boss if 4+ sections done
+  const doneCount = Object.keys(state.sectionsCompleted).filter(k => k !== 'boss').length;
+  if (doneCount >= 4) SECTIONS[5].locked = false;
+
+  const grid = document.getElementById('sectionsGrid');
+  grid.innerHTML = '';
+  SECTIONS.forEach(sec => {
+    const stars = state.sectionStars[sec.id] || 0;
+    const starsStr = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+    const card = document.createElement('div');
+    card.className = 'section-card' + (sec.locked ? ' locked' : '') + (state.sectionsCompleted[sec.id] ? ' completed' : '');
+    card.innerHTML = `
+      <div class="section-icon">${sec.icon}</div>
+      <div class="section-info">
+        <h3>${sec.locked ? '🔒 ' : ''}${sec.title}</h3>
+        <p>${sec.desc}</p>
+      </div>
+      <div class="section-stars">${starsStr}</div>
+    `;
+    if (!sec.locked) card.onclick = () => startSection(sec.id);
+    grid.appendChild(card);
+  });
+}
+
+// ===================== GAME =====================
+function startSection(id) {
+  state.currentSection = id;
+  state.currentQ = 0;
+  state.lives = 3;
+  state.score = 0;
+  state.answered = false;
+  document.getElementById('miniMascot').style.display = 'block';
+  document.getElementById('miniMascot').textContent = '🐻';
+  document.getElementById('pufferOverlay').classList.remove('show');
+  showScreen('screenGame');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const sec = SECTIONS.find(s => s.id === state.currentSection);
+  const q = sec.questions[state.currentQ];
+  const total = sec.questions.length;
+  state.answered = false;
+  state.selectedDrag = null;
+
+  document.getElementById('progressLabel').textContent = `Ερώτηση ${state.currentQ+1} / ${total}`;
+  document.getElementById('progressFill').style.width = ((state.currentQ) / total * 100) + '%';
+  document.getElementById('livesDisplay').textContent = '❤️'.repeat(state.lives) + '🖤'.repeat(3 - state.lives);
+
+  const typeLabels = { mc:'ΕΠΙΛΟΓΗ', fill:'ΣΥΜΠΛΗΡΩΣΕ', drag:'ΔΙΑΛΕΞΕ' };
+  document.getElementById('qTypeLabel').textContent = typeLabels[q.type];
+  document.getElementById('qText').textContent = q.text;
+
+  const hintEl = document.getElementById('qHint');
+  if (q.hint) { hintEl.textContent = '💡 ' + q.hint; hintEl.style.display = 'block'; }
+  else hintEl.style.display = 'none';
+
+  const body = document.getElementById('qBody');
+  body.innerHTML = '';
+
+  if (q.type === 'mc') {
+    const div = document.createElement('div');
+    div.className = 'choices';
+    q.choices.forEach(ch => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.textContent = ch;
+      btn.onclick = () => answerMC(ch, q.answer, btn);
+      div.appendChild(btn);
+    });
+    body.appendChild(div);
+  }
+
+  if (q.type === 'fill') {
+    const wrap = document.createElement('div');
+    wrap.className = 'fill-wrap';
+    const inp = document.createElement('input');
+    inp.className = 'fill-input';
+    inp.id = 'fillInput';
+    inp.placeholder = '...';
+    inp.autocomplete = 'off';
+    inp.autocorrect = 'off';
+    inp.autocapitalize = 'off';
+    inp.spellcheck = false;
+    inp.onkeydown = e => { if (e.key === 'Enter') submitFill(q.answer); };
+    const btn = document.createElement('button');
+    btn.className = 'submit-btn';
+    btn.textContent = '✓';
+    btn.onclick = () => submitFill(q.answer);
+    wrap.appendChild(inp);
+    wrap.appendChild(btn);
+    body.appendChild(wrap);
+    setTimeout(() => inp.focus(), 100);
+  }
+
+  if (q.type === 'drag') {
+    const sentDiv = document.createElement('div');
+    sentDiv.className = 'drag-sentence';
+    sentDiv.id = 'dragSentence';
+    // Replace ____ with drop zone
+    sentDiv.innerHTML = q.sentence.replace('____', '<span class="drop-zone" id="dropZone">____</span>');
+    body.appendChild(sentDiv);
+
+    const optsDiv = document.createElement('div');
+    optsDiv.className = 'drag-options';
+    // Deduplicate options
+    const unique = [...new Set(q.options)];
+    unique.forEach(opt => {
+      const chip = document.createElement('button');
+      chip.className = 'drag-chip';
+      chip.textContent = opt;
+      chip.onclick = () => selectDrag(opt, q.answer, chip);
+      optsDiv.appendChild(chip);
+    });
+    body.appendChild(optsDiv);
+  }
+
+  document.getElementById('feedbackBanner').className = 'feedback-banner';
+  document.getElementById('nextBtn').className = 'next-btn';
+}
+
+function answerMC(chosen, correct, btn) {
+  if (state.answered) return;
+  state.answered = true;
+  document.querySelectorAll('.choice-btn').forEach(b => b.classList.add('disabled'));
+  if (chosen === correct) {
+    btn.classList.add('correct');
+    onCorrect();
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('.choice-btn').forEach(b => {
+      if (b.textContent === correct) b.classList.add('correct');
+    });
+    onWrong(correct);
+  }
+}
+
+function submitFill(correct) {
+  if (state.answered) return;
+  const inp = document.getElementById('fillInput');
+  const val = inp.value.trim().toLowerCase();
+  const ans = correct.trim().toLowerCase();
+  state.answered = true;
+  inp.disabled = true;
+  // Accept partial answers for fill (e.g. answer is suffix)
+  if (val === ans || val.endsWith(ans) || ans.endsWith(val) && val.length >= ans.length - 2) {
+    inp.classList.add('correct');
+    onCorrect();
+  } else {
+    inp.classList.add('wrong');
+    onWrong(correct);
+  }
+}
+
+function selectDrag(opt, correct, chip) {
+  if (state.answered) return;
+  document.querySelectorAll('.drag-chip').forEach(c => c.classList.remove('used'));
+  chip.classList.add('used');
+  state.selectedDrag = opt;
+  const zone = document.getElementById('dropZone');
+  zone.textContent = opt;
+  zone.className = 'drop-zone filled';
+
+  state.answered = true;
+  setTimeout(() => {
+    if (opt === correct) {
+      zone.className = 'drop-zone filled correct';
+      onCorrect();
+    } else {
+      zone.className = 'drop-zone filled wrong';
+      onWrong(correct);
+    }
+  }, 300);
+}
+
+function onCorrect() {
+  state.score++;
+  state.streak++;
+  showFeedback(true);
+  bearHappy();
+  if (state.streak % 3 === 0) confetti();
+}
+
+function onWrong(correct) {
+  state.lives--;
+  state.streak = 0;
+  showFeedback(false, correct);
+  bearOuch();
+  if (state.lives <= 0) {
+    // Auto-advance after delay if no lives
+    setTimeout(() => {
+      showResults();
+    }, 1800);
+    return;
+  }
+}
+
+function showFeedback(correct, correctAns) {
+  const el = document.getElementById('feedbackBanner');
+  if (correct) {
+    el.textContent = ['✅ Σωστό! Μπράβο!', '🎉 Τέλεια!', '⭐ Άριστα!', '🔥 Συνέχισε!'][Math.floor(Math.random()*4)];
+    el.className = 'feedback-banner show correct';
+  } else {
+    el.textContent = `❌ Λάθος! Σωστό: «${correctAns}»`;
+    el.className = 'feedback-banner show wrong';
+  }
+  if (state.lives > 0) document.getElementById('nextBtn').className = 'next-btn show';
+}
+
+function nextQuestion() {
+  state.currentQ++;
+  const sec = SECTIONS.find(s => s.id === state.currentSection);
+  if (state.currentQ >= sec.questions.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+// ===================== RESULTS =====================
+function showResults() {
+  const sec = SECTIONS.find(s => s.id === state.currentSection);
+  const total = sec.questions.length;
+  const pct = state.score / total;
+  let stars = pct >= 0.9 ? 3 : pct >= 0.6 ? 2 : 1;
+
+  state.xp += Math.round(sec.xpReward * pct);
+  state.sectionsCompleted[state.currentSection] = true;
+  if (!state.sectionStars[state.currentSection] || state.sectionStars[state.currentSection] < stars) {
+    state.sectionStars[state.currentSection] = stars;
+  }
+  save();
+
+  document.getElementById('resultScore').textContent = `${state.score}/${total}`;
+  document.getElementById('resultStars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3-stars);
+
+  const titles = ['Συνέχισε!','Καλή δουλειά!','Εκπληκτικό!'];
+  const msgs = ['Η εξάσκηση σε κάνει καλύτερη! 💪','Πολύ καλά τα πήγες! 🌟','Τέλεια! Είσαι πρωταθλήτρια! 🏆'];
+  document.getElementById('resultTitle').textContent = titles[stars-1];
+  document.getElementById('resultMsg').textContent = msgs[stars-1];
+
+  document.getElementById('miniMascot').style.display = 'none';
+  document.getElementById('pufferOverlay').classList.remove('show');
+
+  if (stars === 3) setTimeout(confetti, 300);
+  showScreen('screenResults');
+}
+
+function retrySection() { startSection(state.currentSection); }
+function goToMap() {
+  document.getElementById('miniMascot').style.display = 'none';
+  document.getElementById('pufferOverlay').classList.remove('show');
+  showScreen('screenMap');
+  renderMap();
+}
+
+// ===================== MASCOT =====================
+function bearHappy() {
+  const m = document.getElementById('miniMascot');
+  m.textContent = '🐻';
+  m.classList.remove('happy','ouch');
+  void m.offsetWidth;
+  m.classList.add('happy');
+  document.getElementById('pufferOverlay').classList.remove('show');
+}
+function bearOuch() {
+  const m = document.getElementById('miniMascot');
+  m.textContent = '🐻';
+  m.classList.remove('happy','ouch');
+  void m.offsetWidth;
+  m.classList.add('ouch');
+  document.getElementById('pufferOverlay').classList.add('show');
+  setTimeout(() => document.getElementById('pufferOverlay').classList.remove('show'), 1800);
+}
+
+// ===================== CONFETTI =====================
+function confetti() {
+  const wrap = document.getElementById('confetti');
+  const colors = ['#6C63FF','#FFD166','#06D6A0','#FF6B6B','#A89CFF'];
+  for (let i = 0; i < 30; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'dot';
+    dot.style.left = Math.random() * 100 + 'vw';
+    dot.style.top = '-10px';
+    dot.style.background = colors[Math.floor(Math.random() * colors.length)];
+    dot.style.animationDelay = (Math.random() * 0.6) + 's';
+    dot.style.width = dot.style.height = (8 + Math.random() * 8) + 'px';
+    wrap.appendChild(dot);
+    setTimeout(() => dot.remove(), 2000);
+  }
+}
+
+// ===================== INIT =====================
+load();
+if (state.playerName) {
+  document.getElementById('nameInput').value = state.playerName;
+}
+</script>
+</body>
+</html>
